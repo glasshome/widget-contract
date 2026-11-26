@@ -332,8 +332,12 @@ function structureError(
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+// German writes a multi-word name inside a compound with hyphens: Home-Assistant-Dashboard.
 const wholeWord = (term: string) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?![\\p{L}\\p{N}])`, "u");
+  new RegExp(
+    `(?<![\\p{L}\\p{N}])${term.split(" ").map(escapeRegExp).join("[ -]")}(?![\\p{L}\\p{N}])`,
+    "u",
+  );
 
 const WORD_EDGE_END = /[\p{L}-]$/u;
 const WORD_EDGE_START = /^[\p{L}-]/u;
