@@ -51,6 +51,34 @@ export interface Entry {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+function pushLabels(node: Record<string, unknown>, prefix: string, out: Entry[]): void {
+  const labels = node["labels"];
+  if (!isRecord(labels)) return;
+  for (const [id, value] of Object.entries(labels)) {
+    if (typeof value === "string") {
+      out.push({
+        key: `${prefix}.labels.${reservedSegment(id)}`,
+        value,
+        set: (t) => void (labels[id] = t),
+      });
+    }
+  }
+}
+
+function pushPresets(node: Record<string, unknown>, prefix: string, out: Entry[]): void {
+  const presets = node["presets"];
+  if (!isRecord(presets)) return;
+  for (const [id, preset] of Object.entries(presets)) {
+    if (isRecord(preset) && typeof preset["label"] === "string") {
+      out.push({
+        key: `${prefix}.presets.${reservedSegment(id)}.label`,
+        value: preset["label"],
+        set: (t) => void (preset["label"] = t),
+      });
+    }
+  }
+}
+
 function walkNode(node: unknown, path: readonly string[], out: Entry[]): void {
   if (!isRecord(node)) return;
   const prefix = ["manifest", "config", ...path].join(".");
@@ -64,31 +92,8 @@ function walkNode(node: unknown, path: readonly string[], out: Entry[]): void {
   text("description", "description");
   text("placeholder", "placeholder");
   text("addLabel", "add-label");
-
-  const labels = node["labels"];
-  if (isRecord(labels)) {
-    for (const [id, value] of Object.entries(labels)) {
-      if (typeof value === "string") {
-        out.push({
-          key: `${prefix}.labels.${reservedSegment(id)}`,
-          value,
-          set: (t) => void (labels[id] = t),
-        });
-      }
-    }
-  }
-  const presets = node["presets"];
-  if (isRecord(presets)) {
-    for (const [id, preset] of Object.entries(presets)) {
-      if (isRecord(preset) && typeof preset["label"] === "string") {
-        out.push({
-          key: `${prefix}.presets.${reservedSegment(id)}.label`,
-          value: preset["label"],
-          set: (t) => void (preset["label"] = t),
-        });
-      }
-    }
-  }
+  pushLabels(node, prefix, out);
+  pushPresets(node, prefix, out);
 
   const properties = node["properties"];
   if (isRecord(properties)) {

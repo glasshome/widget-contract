@@ -217,7 +217,7 @@ function checkValue(
   return succeed({ text: clean.value, ...analysis.value });
 }
 
-export function parseCatalog(text: string): Result<Catalog, CatalogError> {
+function catalogEntries(text: string): Result<[string, unknown][], CatalogError> {
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > CATALOG_LIMITS.fileBytes) return fail({ kind: "file_too_large", bytes });
   let data: unknown;
@@ -233,19 +233,31 @@ export function parseCatalog(text: string): Result<Catalog, CatalogError> {
   if (entries.length > CATALOG_LIMITS.keys) {
     return fail({ kind: "too_many_keys", count: entries.length });
   }
+  return succeed(entries);
+}
+
+function checkEntry(key: string, raw: unknown): Result<string, CatalogError> {
+  if (key.length > CATALOG_LIMITS.keyChars || !KEY_PATTERN.test(key)) {
+    return fail({ kind: "bad_key", key });
+  }
+  if (typeof raw !== "string") return fail({ kind: "bad_value", key, reason: "not_string" });
+  const checked = checkValue(raw);
+  if (!checked.ok) return fail({ kind: "bad_value", key, reason: checked.error });
+  if (key === "manifest.name") {
+    const refusal = nameRefusal(checked.value.text);
+    if (refusal) return fail({ kind: "bad_value", key, reason: NAME_REASON[refusal] });
+  }
+  return succeed(checked.value.text);
+}
+
+export function parseCatalog(text: string): Result<Catalog, CatalogError> {
+  const entries = catalogEntries(text);
+  if (!entries.ok) return entries;
   const catalog = new Map<string, string>();
-  for (const [key, raw] of entries) {
-    if (key.length > CATALOG_LIMITS.keyChars || !KEY_PATTERN.test(key)) {
-      return fail({ kind: "bad_key", key });
-    }
-    if (typeof raw !== "string") return fail({ kind: "bad_value", key, reason: "not_string" });
-    const checked = checkValue(raw);
-    if (!checked.ok) return fail({ kind: "bad_value", key, reason: checked.error });
-    if (key === "manifest.name") {
-      const refusal = nameRefusal(checked.value.text);
-      if (refusal) return fail({ kind: "bad_value", key, reason: NAME_REASON[refusal] });
-    }
-    catalog.set(key, checked.value.text);
+  for (const [key, raw] of entries.value) {
+    const checked = checkEntry(key, raw);
+    if (!checked.ok) return checked;
+    catalog.set(key, checked.value);
   }
   return succeed(catalog);
 }
