@@ -363,6 +363,29 @@ describe("review fixes", () => {
       err(validateTranslation("Link Home Assistant", "Lier HomeAssistant", "fr", keep))?.kind,
     ).toBe("kept_term");
   });
+  test("a kept term of several words may join them with hyphens inside a compound", () => {
+    const keep = { ...rules, keep: ["Home Assistant"] };
+    expect(
+      ok(
+        validateTranslation(
+          "The Home Assistant dashboard",
+          "Das Home-Assistant-Dashboard",
+          "de",
+          keep,
+        ),
+      ),
+    ).toBe("Das Home-Assistant-Dashboard");
+    expect(
+      err(
+        validateTranslation(
+          "The Home Assistant dashboard",
+          "Das Home-Assistent-Dashboard",
+          "de",
+          keep,
+        ),
+      )?.kind,
+    ).toBe("kept_term");
+  });
   test("a kept term absent from the source is not required", () => {
     const keep = { ...rules, keep: ["GlassHome"] };
     expect(ok(validateTranslation("Open GlassHomes", "Ouvrir", "fr", keep))).toBe("Ouvrir");

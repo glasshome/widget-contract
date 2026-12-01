@@ -1,5 +1,6 @@
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 import type { CompiledMessage, MessagePart } from "./i18n-format";
+import { nameRefusal } from "./name-refusal";
 
 export const CATALOG_LIMITS = {
   keys: 2000,
@@ -7,6 +8,9 @@ export const CATALOG_LIMITS = {
   valueChars: 2000,
   fileBytes: 262144,
 } as const;
+
+/** A source this short or shorter is exempt from the translation length ratio. */
+export const RATIO_FREE_CHARS = 8;
 
 export const KEY_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*$/;
 
@@ -28,7 +32,15 @@ type ValueReason =
   | "control_char"
   | "bidi"
   | "icu_syntax"
-  | "icu_feature";
+  | "icu_feature"
+  | "blank_name"
+  | "mixed_script_name";
+
+const NAME_REASON: Record<NonNullable<ReturnType<typeof nameRefusal>>, ValueReason> = {
+  blank: "blank_name",
+  control: "control_char",
+  "mixed-script": "mixed_script_name",
+};
 
 export type CatalogError =
   | { kind: "not_object" }
@@ -205,7 +217,7 @@ function checkValue(
   return succeed({ text: clean.value, ...analysis.value });
 }
 
-export function parseCatalog(text: string): Result<Catalog, CatalogError> {
+function catalogEntries(text: string): Result<[string, unknown][], CatalogError> {
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > CATALOG_LIMITS.fileBytes) return fail({ kind: "file_too_large", bytes });
   let data: unknown;
@@ -221,15 +233,31 @@ export function parseCatalog(text: string): Result<Catalog, CatalogError> {
   if (entries.length > CATALOG_LIMITS.keys) {
     return fail({ kind: "too_many_keys", count: entries.length });
   }
+  return succeed(entries);
+}
+
+function checkEntry(key: string, raw: unknown): Result<string, CatalogError> {
+  if (key.length > CATALOG_LIMITS.keyChars || !KEY_PATTERN.test(key)) {
+    return fail({ kind: "bad_key", key });
+  }
+  if (typeof raw !== "string") return fail({ kind: "bad_value", key, reason: "not_string" });
+  const checked = checkValue(raw);
+  if (!checked.ok) return fail({ kind: "bad_value", key, reason: checked.error });
+  if (key === "manifest.name") {
+    const refusal = nameRefusal(checked.value.text);
+    if (refusal) return fail({ kind: "bad_value", key, reason: NAME_REASON[refusal] });
+  }
+  return succeed(checked.value.text);
+}
+
+export function parseCatalog(text: string): Result<Catalog, CatalogError> {
+  const entries = catalogEntries(text);
+  if (!entries.ok) return entries;
   const catalog = new Map<string, string>();
-  for (const [key, raw] of entries) {
-    if (key.length > CATALOG_LIMITS.keyChars || !KEY_PATTERN.test(key)) {
-      return fail({ kind: "bad_key", key });
-    }
-    if (typeof raw !== "string") return fail({ kind: "bad_value", key, reason: "not_string" });
-    const checked = checkValue(raw);
-    if (!checked.ok) return fail({ kind: "bad_value", key, reason: checked.error });
-    catalog.set(key, checked.value.text);
+  for (const [key, raw] of entries.value) {
+    const checked = checkEntry(key, raw);
+    if (!checked.ok) return checked;
+    catalog.set(key, checked.value);
   }
   return succeed(catalog);
 }
@@ -316,8 +344,12 @@ function structureError(
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+// German writes a multi-word name inside a compound with hyphens: Home-Assistant-Dashboard.
 const wholeWord = (term: string) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?![\\p{L}\\p{N}])`, "u");
+  new RegExp(
+    `(?<![\\p{L}\\p{N}])${term.split(" ").map(escapeRegExp).join("[ -]")}(?![\\p{L}\\p{N}])`,
+    "u",
+  );
 
 const WORD_EDGE_END = /[\p{L}-]$/u;
 const WORD_EDGE_START = /^[\p{L}-]/u;
@@ -374,7 +406,7 @@ export function validateTranslation(
     }
   }
 
-  if (src.value.text.length > 8) {
+  if (src.value.text.length > RATIO_FREE_CHARS) {
     const ratio = out.value.text.length / src.value.text.length;
     if (ratio > rules.maxRatio) return fail({ kind: "length_ratio", ratio });
   }
