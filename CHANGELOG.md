@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.10.0](https://github.com/glasshome/widget-contract/compare/v0.9.0...v0.10.0) (2026-12-01)
+
+
+### Features
+
+* bundledCatalogModule and writeCatalogModules give widgets, ui and the SDK one catalog build door ([936c30e](https://github.com/glasshome/widget-contract/commit/936c30eb845732f86e2b150f56a916d5dff65c23))
+* catalog rules, shipped locales and state texts for localization 1.6 ([8a38ee7](https://github.com/glasshome/widget-contract/commit/8a38ee7d090b5f4de0a5c410d2af673d609328ba))
+* catalog-keys holds the manifest key walk with no parser behind it ([e4e2161](https://github.com/glasshome/widget-contract/commit/e4e21616329cde1d07e12a54c333db7affee8ad4))
+* compileCatalogDir compiles a locale directory in memory ([11056d5](https://github.com/glasshome/widget-contract/commit/11056d5135ad235dd3ea9c902ffc960ac75a096a))
+* export RATIO_FREE_CHARS, the source length the translation ratio check exempts ([1bf5ced](https://github.com/glasshome/widget-contract/commit/1bf5ced326efd7295a0aa3df39beb9ffa0393fcf))
+* pin the preset key shape test count ([fc064a7](https://github.com/glasshome/widget-contract/commit/fc064a73e3be127705c6babbe2a93dfce284e17a))
+* reserved key collisions are refused and long descriptions stay English ([bc8be10](https://github.com/glasshome/widget-contract/commit/bc8be106955c7eb6e85f4cedbb34f9008bfbb1a6))
+* reserved manifest keys, sidecar locales, HA state text lookup, a versioned bundled catalog, and a name check ([f6f09a2](https://github.com/glasshome/widget-contract/commit/f6f09a207ea82eb6d7de98c844a3d74b4d56555d))
+* sidecar file grammar and publish fields ([ec5d105](https://github.com/glasshome/widget-contract/commit/ec5d10599547a4741678c90c890ceb526518c118))
+* SIDECAR_LIMITS names how many machine catalogs a version carries beside the author's files ([b8fed7c](https://github.com/glasshome/widget-contract/commit/b8fed7c52de9853cd33f9678e7519b16357c6120))
+* state texts carry domain attribute words and an entity domain level ([be6fc92](https://github.com/glasshome/widget-contract/commit/be6fc9284a10f72cd4ca32007c8cf5f063a9ec3c))
+* widget-contract owns the shipped locale list; isSidecarLocale reads it ([a4dee84](https://github.com/glasshome/widget-contract/commit/a4dee845ebbdeda5f9d1f6bc0bc9f666ba624bf3))
+* **widget-contract:** one check for a locale's reserved manifest values ([30e4c5a](https://github.com/glasshome/widget-contract/commit/30e4c5a8e19cb86770e17f6fd38d9dde57b474d0))
+
+
+### Bug Fixes
+
+* **catalog-reserved:** a translation of a key the manifest left out is refused as left-out, since its English stays English ([8dc1e8c](https://github.com/glasshome/widget-contract/commit/8dc1e8c3a3e6cf11f8907c1d20314f8c8e388962))
+* **i18n:** a kept term of several words may join them with hyphens inside a compound, as German writes Home-Assistant-Dashboard ([5ad2513](https://github.com/glasshome/widget-contract/commit/5ad25136e83b39b6c3098170943f59ec33d9af5f))
+* publish file lists take their cap from SIDECAR_LIMITS and export the SidecarFile type ([6b2242d](https://github.com/glasshome/widget-contract/commit/6b2242d44b5c3ae6d2351b586d1ef29b41818d52))
+* widget names refuse control, format and invisible characters ([69b178c](https://github.com/glasshome/widget-contract/commit/69b178c9d6076498e0b54eda2de1c01f53a3e3b7))
+* **widget-contract:** catalog-build reaches node:fs only when a directory function runs ([728e624](https://github.com/glasshome/widget-contract/commit/728e624542de3e15245e905a1fc8a0554e476a29))
+* **widget-contract:** format catalog-reserved ([961f40a](https://github.com/glasshome/widget-contract/commit/961f40aa7c431b03db70946a393739ca70090b40))
+* **widget-contract:** manifest text the catalog grammar cannot carry stays English instead of refusing the manifest ([76e1041](https://github.com/glasshome/widget-contract/commit/76e10411676bf3c2e4f01743aa9c86efacca6b1c))
+
 ## [0.9.0](https://github.com/glasshome/widget-contract/compare/v0.8.0...v0.9.0) (2026-11-23)
 
 
