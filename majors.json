@@ -23,6 +23,11 @@
       "what": "Publish wire takes bump"
     },
     {
+      "id": "D-51",
+      "targets": ["widget-contract@1.0.0"],
+      "what": "Verdict and refusal unions { kind }, open"
+    },
+    {
       "id": "D-52",
       "targets": ["widget-contract@1.0.0"],
       "what": "Published manifest closed, capped, extensions"
