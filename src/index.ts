@@ -26,11 +26,5 @@ export {
 export { nameRefusal } from "./name-refusal";
 export type { Locale } from "./sidecar-locale";
 export { isSidecarLocale, LOCALES } from "./sidecar-locale";
-export {
-  HOST_PROVIDED_MODULES,
-  hostProvidedModules,
-  isHostProvidedModule,
-  type SdkMajor,
-} from "./shared-modules";
 export type { SdkBlockReason, SdkCompatVerdict } from "./version-compat";
 export { checkSdkCompat, requiresCapabilities } from "./version-compat";

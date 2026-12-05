@@ -1,3 +1,5 @@
+export type SdkMajor = 1 | 2;
+
 const MAJOR_RE = /^(\d+)\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /** The SDK version a build stands for: the package version, or the first release of a major the SDK declares ahead of it. */

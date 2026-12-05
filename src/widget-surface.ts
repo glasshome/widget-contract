@@ -1,10 +1,29 @@
 import surfaceV2 from "./widget-surface-v2.json" with { type: "json" };
 import { importsOf } from "./sdk-floor";
-import { HOST_PROVIDED_MODULES } from "./shared-modules";
+import type { SdkMajor } from "./sdk-version";
 
 export interface WidgetSurface {
   modules: Record<string, string[] | "entry">;
   withheld: Record<string, Record<string, string[]>>;
+}
+
+export const BY_MAJOR: Readonly<Record<SdkMajor, readonly string[]>> = {
+  1: [
+    "solid-js",
+    "solid-js/web",
+    "solid-js/store",
+    "iconify-icon",
+    "@glasshome/widget-sdk",
+    "@glasshome/ui/solid",
+    "@glasshome/sync-layer/solid",
+    "@glasshome/sync-layer",
+  ],
+  2: ["solid-js", "@solidjs/web", "@glasshome/widget-sdk"],
+};
+
+/** True when the host serves `id` to widgets built for SDK `major`, so that build leaves it external. */
+export function isHostProvidedModule(id: string, major: SdkMajor): boolean {
+  return BY_MAJOR[major].includes(id);
 }
 
 /** What a widget built for SDK major 2 may import from each module the Solid 2 guest serves. */
@@ -23,7 +42,7 @@ function moduleViolations(module: string, names: Set<string>, surface: WidgetSur
 
 /** Each import of a built widget bundle that its SDK major's guest does not expose. */
 export function surfaceViolations(code: string, surface: WidgetSurface): string[] {
-  const modules = new Set([...HOST_PROVIDED_MODULES, ...Object.keys(surface.modules)]);
+  const modules = new Set([...BY_MAJOR[1], ...BY_MAJOR[2], ...Object.keys(surface.modules)]);
   return [...modules].flatMap((module) => {
     const names = importsOf(code, module);
     return names.size === 0 ? [] : moduleViolations(module, names, surface);

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { surfaceViolations, WIDGET_SURFACE_V2 } from "./widget-surface";
+import {
+  BY_MAJOR,
+  isHostProvidedModule,
+  surfaceViolations,
+  WIDGET_SURFACE_V2,
+} from "./widget-surface";
 
 describe("surfaceViolations", () => {
   test("passes a bundle that imports only what the Solid 2 guest serves", () => {
@@ -27,5 +32,42 @@ describe("surfaceViolations", () => {
   test("refuses a namespace import of a listed module", () => {
     const bundle = 'import*as w from"@solidjs/web";export default w;';
     expect(surfaceViolations(bundle, WIDGET_SURFACE_V2)).toEqual(["@solidjs/web: unlisted import"]);
+  });
+});
+
+describe("served modules per SDK major", () => {
+  test("SDK 2 serves three modules", () => {
+    expect(BY_MAJOR[2]).toEqual(["solid-js", "@solidjs/web", "@glasshome/widget-sdk"]);
+  });
+
+  test("SDK 1 keeps its frozen list", () => {
+    expect(BY_MAJOR[1]).toEqual([
+      "solid-js",
+      "solid-js/web",
+      "solid-js/store",
+      "iconify-icon",
+      "@glasshome/widget-sdk",
+      "@glasshome/ui/solid",
+      "@glasshome/sync-layer/solid",
+      "@glasshome/sync-layer",
+    ]);
+  });
+
+  test("a module is host-provided per major", () => {
+    expect(isHostProvidedModule("@glasshome/sync-layer", 2)).toBe(false);
+    expect(isHostProvidedModule("@glasshome/sync-layer", 1)).toBe(true);
+    expect(isHostProvidedModule("solid-js/store", 1)).toBe(true);
+    expect(isHostProvidedModule("solid-js/store", 2)).toBe(false);
+    expect(isHostProvidedModule("@solidjs/web", 2)).toBe(true);
+    expect(isHostProvidedModule("@solidjs/web", 1)).toBe(false);
+  });
+
+  test("subpaths the import map does not serve are not host-provided", () => {
+    for (const major of [1, 2] as const) {
+      expect(isHostProvidedModule("@glasshome/ui", major)).toBe(false);
+      expect(isHostProvidedModule("@glasshome/ui/tokens", major)).toBe(false);
+      expect(isHostProvidedModule("@glasshome/widget-sdk/vite", major)).toBe(false);
+      expect(isHostProvidedModule("solid-js/html", major)).toBe(false);
+    }
   });
 });
