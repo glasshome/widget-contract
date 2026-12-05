@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { PublishBodySchema } from "./manifest";
-import { LOCALES } from "./sidecar-locale";
 import { SIDECAR_LIMITS, sidecarPathRefusal } from "./sidecars";
 
 describe("sidecarPathRefusal", () => {
   test("an image under files/ and a shipped locale pass", () => {
-    expect(sidecarPathRefusal("files/hero.png", LOCALES)).toBeNull();
-    expect(sidecarPathRefusal("locales/fr.json", LOCALES)).toBeNull();
+    expect(sidecarPathRefusal("files/hero.png")).toBeNull();
+    expect(sidecarPathRefusal("locales/fr.json")).toBeNull();
   });
 
   test.each([
@@ -17,18 +16,18 @@ describe("sidecarPathRefusal", () => {
     "locales/__proto__.json",
     "files/.hidden.png",
   ])("%s is refused as grammar", (path) => {
-    expect(sidecarPathRefusal(path, LOCALES)).toBe("grammar");
+    expect(sidecarPathRefusal(path)).toEqual({ kind: "grammar" });
   });
 
   test("the bundle files are reserved", () => {
-    expect(sidecarPathRefusal("index.css", LOCALES)).toBe("reserved");
-    expect(sidecarPathRefusal("index.js", LOCALES)).toBe("reserved");
-    expect(sidecarPathRefusal(".env", LOCALES)).toBe("reserved");
+    expect(sidecarPathRefusal("index.css")).toEqual({ kind: "reserved" });
+    expect(sidecarPathRefusal("index.js")).toEqual({ kind: "reserved" });
+    expect(sidecarPathRefusal(".env")).toEqual({ kind: "reserved" });
   });
 
   test("a locale outside the list is refused", () => {
-    expect(sidecarPathRefusal("locales/en-XA.json", LOCALES)).toBe("locale");
-    expect(sidecarPathRefusal("locales/pt.json", LOCALES)).toBe("locale");
+    expect(sidecarPathRefusal("locales/en-XA.json")).toEqual({ kind: "locale" });
+    expect(sidecarPathRefusal("locales/pt.json")).toEqual({ kind: "locale" });
   });
 });
 

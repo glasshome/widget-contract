@@ -27,7 +27,7 @@ export const KEY_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-
 
 export type Catalog = ReadonlyMap<string, string>;
 
-type ValueReason =
+export type ValueReason =
   | "not_string"
   | "too_long"
   | "control_char"
@@ -35,12 +35,13 @@ type ValueReason =
   | "icu_syntax"
   | "icu_feature"
   | "blank_name"
-  | "mixed_script_name";
+  | "mixed_script_name"
+  | (string & {});
 
-const NAME_REASON: Record<NonNullable<ReturnType<typeof nameRefusal>>, ValueReason> = {
+const NAME_REASON: Readonly<Record<string, ValueReason>> = {
   blank: "blank_name",
   control: "control_char",
-  "mixed-script": "mixed_script_name",
+  mixed_script: "mixed_script_name",
 };
 
 export type CatalogError =
@@ -139,7 +140,8 @@ function checkEntry(key: string, raw: unknown): Result<string, CatalogError> {
   if (!checked.ok) return fail({ kind: "bad_value", key, reason: checked.error });
   if (key === "manifest.name") {
     const refusal = nameRefusal(checked.value.text);
-    if (refusal) return fail({ kind: "bad_value", key, reason: NAME_REASON[refusal] });
+    if (refusal)
+      return fail({ kind: "bad_value", key, reason: NAME_REASON[refusal.kind] ?? refusal.kind });
   }
   return succeed(checked.value.text);
 }

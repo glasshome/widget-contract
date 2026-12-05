@@ -188,21 +188,6 @@
       "what": "widget-contract and ui releases owed before next dash cut, all minor"
     },
     {
-      "id": "L-W-147",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "nameRefusal returns \"blank\", \"mixed-script\" or null"
-    },
-    {
-      "id": "L-W-153",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "sidecarPathRefusal returns \"grammar\", \"reserved\", \"locale\" or null"
-    },
-    {
-      "id": "L-W-156",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "sidecarPathRefusal trusts caller's locale list to refuse en-XA; fix \"can wait\""
-    },
-    {
       "id": "L-W-157",
       "targets": ["widget-contract@1.0.0"],
       "what": "No-sidecar versions return files: [], schema accepts absent and empty; publish files? stays optional for old CLIs (plan-3b-sidecar-door.md:122)"

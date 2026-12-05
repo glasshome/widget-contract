@@ -73,9 +73,13 @@ export function releasesInChangelog(changelog: string): string[] {
 }
 
 export type FloorResult =
-  | { floor: string; reason: "derived" | "namespace-import" | "direct-ui-import" }
-  | { refused: string[] }
-  | { incomplete: string[] };
+  | {
+      kind: "floor";
+      floor: string;
+      reason: "derived" | "namespace_import" | "direct_ui_import" | (string & {});
+    }
+  | { kind: "refused"; names: string[] }
+  | { kind: "incomplete"; releases: string[] };
 
 /**
  * Lowest recorded release in the build SDK's major from which every imported name stays exported.
@@ -91,20 +95,20 @@ export function deriveFloor(input: {
 }): FloorResult {
   const { code, history, buildSdk, releases } = input;
   const imported = sdkImportsOf(code);
-  if (imported.has("*")) return { floor: buildSdk, reason: "namespace-import" };
+  if (imported.has("*")) return { kind: "floor", floor: buildSdk, reason: "namespace_import" };
 
   const names = [...imported];
   const buildExports = new Set(history[buildSdk] ?? []);
   const refused = names.filter((n) => !buildExports.has(n));
-  if (refused.length > 0) return { refused };
+  if (refused.length > 0) return { kind: "refused", names: refused };
 
-  if (uiImportsOf(code)) return { floor: buildSdk, reason: "direct-ui-import" };
+  if (uiImportsOf(code)) return { kind: "floor", floor: buildSdk, reason: "direct_ui_import" };
 
   const build = parseVersion(buildSdk);
-  if (!build) return { refused: names };
+  if (!build) return { kind: "refused", names };
 
   const gaps = releases === "trusted" ? [] : missingReleases(history, releases, buildSdk);
-  if (gaps.length > 0) return { incomplete: gaps };
+  if (gaps.length > 0) return { kind: "incomplete", releases: gaps };
 
   const older = Object.keys(history)
     .map((key) => ({ key, version: parseVersion(key) }))
@@ -124,5 +128,5 @@ export function deriveFloor(input: {
     if (!names.every((n) => exported.has(n))) break;
     floor = entry.key;
   }
-  return { floor, reason: "derived" };
+  return { kind: "floor", floor, reason: "derived" };
 }

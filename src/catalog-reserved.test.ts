@@ -160,7 +160,7 @@ describe("first-party manifests", () => {
 describe("reservedRefusals", () => {
   test("an author key under manifest.", () => {
     expect(reservedRefusals(manifest(), { "manifest.name": "Mine", "app.title": "Fine" })).toEqual([
-      { key: "manifest.name", reason: "author-defined" },
+      { key: "manifest.name", kind: "author_defined" },
     ]);
   });
 });
@@ -227,7 +227,7 @@ describe("duplicate keys", () => {
   test("labels entry and a child property named labels refuse, first value kept", () => {
     expect(reservedKeys(labelsClash)["manifest.config.mode.labels.title"]).toBe("X");
     expect(reservedRefusals(labelsClash, {})).toEqual([
-      { key: "manifest.config.mode.labels.title", reason: "duplicate-key" },
+      { key: "manifest.config.mode.labels.title", kind: "duplicate_key" },
     ]);
   });
 
@@ -307,20 +307,18 @@ describe("reservedLocaleRefusals", () => {
   });
   test("an unknown manifest key is refused", () => {
     expect(reservedLocaleRefusals(m, { "manifest.config.nope.title": "x" })).toEqual([
-      { key: "manifest.config.nope.title", reason: "unknown-key" },
+      { key: "manifest.config.nope.title", kind: "unknown_key" },
     ]);
   });
   test("text the catalog grammar cannot carry is refused", () => {
     for (const text of ["a {b}", "a <b> c", "a\tb"]) {
-      expect(reservedLocaleRefusals(m, { "manifest.description": text })[0]?.reason).toBe(
-        "grammar",
-      );
+      expect(reservedLocaleRefusals(m, { "manifest.description": text })[0]?.kind).toBe("grammar");
     }
   });
   test("a translation of a key the manifest leaves out is refused as left out", () => {
     const braced = { ...m, description: "Takes {entity}" };
     expect(reservedLocaleRefusals(braced, { "manifest.description": "Prend" })).toEqual([
-      { key: "manifest.description", reason: "left-out" },
+      { key: "manifest.description", kind: "left_out" },
     ]);
   });
   test("a name over the name limit and a text over the text limit are refused", () => {
@@ -328,10 +326,10 @@ describe("reservedLocaleRefusals", () => {
       "manifest.name": "n".repeat(101),
       "manifest.description": "d".repeat(2001),
     });
-    expect(long.map((r) => r.reason)).toEqual(["too-long", "too-long"]);
+    expect(long.map((r) => r.kind)).toEqual(["too_long", "too_long"]);
     expect(reservedLocaleRefusals(m, { "manifest.description": "d".repeat(2000) })).toEqual([]);
   });
   test("a blank name is refused", () => {
-    expect(reservedLocaleRefusals(m, { "manifest.name": "\u3164" })[0]?.reason).toBe("name");
+    expect(reservedLocaleRefusals(m, { "manifest.name": "\u3164" })[0]?.kind).toBe("name");
   });
 });
