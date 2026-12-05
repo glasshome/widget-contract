@@ -1,6 +1,23 @@
 import { describe, expect, test } from "bun:test";
 import { bundleKey } from "./bundle-key";
-import { PublishRequestSchema, publishManifestSchema, widgetManifestSchema } from "./manifest";
+import rawStock from "./fixtures/weather-manifest.json";
+import {
+  PublishRequestSchema,
+  publishManifestSchema,
+  WIDGET_FIELD_LIMITS,
+  widgetManifestSchema,
+} from "./manifest";
+
+const stock = rawStock as Record<string, unknown>;
+const nest = (levels: number): Record<string, unknown> => {
+  let value: Record<string, unknown> = {};
+  for (let i = 1; i < levels; i++) value = { a: value };
+  return value;
+};
+const keys = (count: number) =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, i]));
+const messages = (result: { error?: { issues: { message: string }[] } }) =>
+  result.error?.issues.map((i) => i.message) ?? [];
 
 const baseManifest = {
   name: "Clock",
@@ -14,9 +31,18 @@ describe("widgetManifestSchema", () => {
     expect(widgetManifestSchema.safeParse(baseManifest).success).toBe(true);
   });
 
-  test("passes through unknown keys", () => {
-    const result = widgetManifestSchema.parse({ ...baseManifest, futureField: 42 });
-    expect((result as Record<string, unknown>).futureField).toBe(42);
+  test("strips unknown keys", () => {
+    expect(widgetManifestSchema.parse({ ...stock, homepage: "https://x.y" })).not.toHaveProperty(
+      "homepage",
+    );
+  });
+
+  test("keeps every field the stock manifest carries", () => {
+    expect(widgetManifestSchema.parse(stock) as unknown).toEqual(stock);
+  });
+
+  test("a manifest past the write caps still reads", () => {
+    expect(widgetManifestSchema.safeParse({ ...stock, schema: nest(30) }).success).toBe(true);
   });
 
   test("declares defaultSize (previously only in the TS interface, hidden by passthrough)", () => {
@@ -30,15 +56,15 @@ describe("widgetManifestSchema", () => {
     ).toBe(false);
   });
 
-  test("accepts hub round-trip manifests with legacy tag field", () => {
-    const result = widgetManifestSchema.safeParse({
+  test("accepts a manifest carrying round-trip keys and drops them", () => {
+    const result = widgetManifestSchema.parse({
       ...baseManifest,
       tag: "glasshome-clock",
       version: "1.0.0",
       scope: "glasshome",
       permissions: [],
     });
-    expect(result.success).toBe(true);
+    expect(result).toEqual({ ...baseManifest, permissions: [] });
   });
 
   test("rejects malformed capabilities", () => {
@@ -52,6 +78,102 @@ describe("widgetManifestSchema", () => {
 });
 
 describe("publishManifestSchema", () => {
+  test("the stock manifest passes the write form", () => {
+    expect(publishManifestSchema.safeParse(stock).success).toBe(true);
+  });
+
+  test("the write form refuses unknown keys", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, homepage: "https://x.y" }).success).toBe(
+      false,
+    );
+  });
+
+  test("the write form refuses the round-trip keys a legacy CLI wrote", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, version: "1.1.0" }).success).toBe(false);
+  });
+
+  test("the write form refuses a needs field (R-51)", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, needs: ["home-assistant"] }).success).toBe(
+      false,
+    );
+  });
+
+  test("schema deeper than 24 levels is refused", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, schema: nest(25) }).success).toBe(false);
+    expect(publishManifestSchema.safeParse({ ...stock, schema: nest(24) }).success).toBe(true);
+  });
+
+  test("defaultConfig past the byte cap is refused", () => {
+    const big = { text: "x".repeat(WIDGET_FIELD_LIMITS.jsonBytes) };
+    expect(publishManifestSchema.safeParse({ ...stock, defaultConfig: big }).success).toBe(false);
+  });
+
+  test("extensions past 16 keys are refused", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, extensions: keys(16) }).success).toBe(true);
+    expect(publishManifestSchema.safeParse({ ...stock, extensions: keys(17) }).success).toBe(false);
+  });
+
+  test("an extension key must be a lowercase word", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, extensions: { Bad: 1 } }).success).toBe(
+      false,
+    );
+  });
+
+  test("extensions past 4096 bytes are refused", () => {
+    const extensions = { note: "x".repeat(WIDGET_FIELD_LIMITS.extensionsBytes) };
+    expect(publishManifestSchema.safeParse({ ...stock, extensions }).success).toBe(false);
+  });
+
+  test("more than 20 examples are refused", () => {
+    const example = { label: "a", size: { w: 1, h: 1 }, config: {} };
+    const examples = Array.from({ length: 21 }, () => example);
+    expect(publishManifestSchema.safeParse({ ...stock, examples }).success).toBe(false);
+  });
+
+  test("more than 32 capabilities are refused", () => {
+    const capabilities = Array.from({ length: 33 }, () => ({ domain: "light", access: "read" }));
+    expect(publishManifestSchema.safeParse({ ...stock, capabilities }).success).toBe(false);
+  });
+
+  test("an icon past 256 characters is refused", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, icon: "i".repeat(257) }).success).toBe(
+      false,
+    );
+  });
+
+  test("a whole manifest past 131072 bytes is refused", () => {
+    const description = "x".repeat(WIDGET_FIELD_LIMITS.description);
+    const examples = Array.from({ length: 20 }, () => ({
+      size: { w: 1, h: 1 },
+      config: { text: "y".repeat(WIDGET_FIELD_LIMITS.jsonBytes / 8) },
+    }));
+    const schema = { text: "z".repeat(WIDGET_FIELD_LIMITS.jsonBytes - 100) };
+    const result = publishManifestSchema.safeParse({ ...stock, description, examples, schema });
+    expect(result.success).toBe(false);
+    expect(messages(result)).toContain(
+      `Must serialize to at most ${WIDGET_FIELD_LIMITS.manifestBytes} bytes`,
+    );
+  });
+
+  test("a missing grant answers capabilities_required", () => {
+    const result = publishManifestSchema.safeParse({
+      ...stock,
+      sdkVersion: "^2.0.0",
+      capabilities: undefined,
+    });
+    expect(result.success).toBe(false);
+    expect(messages(result)).toContain("capabilities_required");
+  });
+
+  test("a missing grant beside an unknown key still answers capabilities_required", () => {
+    const result = publishManifestSchema.safeParse({
+      ...stock,
+      homepage: "https://x.y",
+      capabilities: undefined,
+    });
+    expect(messages(result)).toContain("capabilities_required");
+  });
+
   test("1.x manifest without capabilities is rejected", () => {
     expect(publishManifestSchema.safeParse(baseManifest).success).toBe(false);
   });

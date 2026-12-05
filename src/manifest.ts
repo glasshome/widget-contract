@@ -15,9 +15,53 @@ export const GridSizeSchema = z.object({
   h: z.number().int().min(1),
 });
 
-// Fields shared verbatim between the manifest and the publish request (the
-// publish request is a projection of hub DB columns, not a manifest
-// superset — manifest-only fields ride inside manifestJson).
+export const WIDGET_FIELD_LIMITS = {
+  displayName: 100,
+  description: 4000,
+  version: 64,
+  icon: 256,
+  license: 64,
+  permissions: 32,
+  permissionChars: 64,
+  capabilities: 32,
+  examples: 20,
+  exampleLabel: 100,
+  jsonBytes: 65_536,
+  jsonDepth: 24,
+  extensionKeys: 16,
+  extensionsBytes: 4_096,
+  manifestBytes: 131_072,
+} as const;
+
+const jsonBytes = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length;
+
+function jsonDepth(value: unknown): number {
+  if (value === null || typeof value !== "object") return 0;
+  let deepest = 0;
+  for (const child of Object.values(value)) deepest = Math.max(deepest, jsonDepth(child));
+  return deepest + 1;
+}
+
+function jsonWithin(bytes: number, depth: number) {
+  return (value: unknown, ctx: z.RefinementCtx) => {
+    if (jsonBytes(value) > bytes) {
+      ctx.addIssue({ code: "custom", message: `Must serialize to at most ${bytes} bytes` });
+    }
+    if (jsonDepth(value) > depth) {
+      ctx.addIssue({ code: "custom", message: `Must nest at most ${depth} levels` });
+    }
+  };
+}
+
+const EXTENSION_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+
+const exampleSchema = z.object({
+  label: z.string().optional(),
+  size: GridSizeSchema,
+  config: z.record(z.string(), z.unknown()),
+});
+
 const widgetCoreShape = {
   name: z.string().min(1),
   description: z.string().optional(),
@@ -27,66 +71,89 @@ const widgetCoreShape = {
   sdkVersion: z.string().min(1),
 } as const;
 
-export const widgetManifestSchema = z
-  .object({
-    ...widgetCoreShape,
-    defaultSize: GridSizeSchema.optional(),
-    schema: z.record(z.string(), z.unknown()).optional(),
-    defaultConfig: z.record(z.string(), z.unknown()).optional(),
-    capabilities: capabilitiesSchema.optional(),
+const manifestShape = {
+  ...widgetCoreShape,
+  defaultSize: GridSizeSchema.optional(),
+  schema: z.record(z.string(), z.unknown()).optional(),
+  defaultConfig: z.record(z.string(), z.unknown()).optional(),
+  capabilities: capabilitiesSchema.optional(),
+  configVersion: z.number().int().min(1).optional(),
+  examples: z.array(exampleSchema).optional(),
+  license: z.string().optional(),
+  permissions: z.array(z.string()).optional(),
+  extensions: z.record(z.string(), z.json()).optional(),
+} as const;
 
-    // Round-trip fields set by the Hub / widget browser when installing. These
-    // must validate so real manifests stringified from WidgetRegistryEntry
-    // pass through the canonical schema without being stripped.
-    tag: z.string().optional(),
-    version: z.string().optional(),
-    displayName: z.string().optional(),
-    scope: z.string().optional(),
-    author: z.string().optional(),
-    license: z.string().optional(),
-    homepage: z.string().url().optional(),
-    source: z.string().url().optional(),
-    permissions: z.array(z.string()).optional(),
-    isOfficial: z.boolean().optional(),
-    sha256Hash: z.string().optional(),
-    bundleUrl: z.string().optional(),
-    cssUrl: z.string().optional(),
-    _registry: z.enum(["hub", "local"]).optional(),
-    releaseNotes: z.string().optional(),
-  })
-  // Tolerate unknown keys so a new Hub-side optional field doesn't require
-  // an SDK bump to install. Required fields still fail.
-  .passthrough();
+/** Read form: every field the manifest carries; unknown keys are stripped, nothing is capped. */
+export const widgetManifestSchema = z.object(manifestShape);
 
 export type WidgetManifest = z.infer<typeof widgetManifestSchema>;
 
+const withinJson = z
+  .record(z.string(), z.json())
+  .superRefine(jsonWithin(WIDGET_FIELD_LIMITS.jsonBytes, WIDGET_FIELD_LIMITS.jsonDepth));
+
+const extensionsSchema = z
+  .record(z.string().regex(EXTENSION_KEY, "Must be a key like 'my_key'"), z.json())
+  .superRefine((extensions, ctx) => {
+    if (Object.keys(extensions).length > WIDGET_FIELD_LIMITS.extensionKeys) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Must have at most ${WIDGET_FIELD_LIMITS.extensionKeys} keys`,
+      });
+    }
+    if (jsonBytes(extensions) > WIDGET_FIELD_LIMITS.extensionsBytes) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Must serialize to at most ${WIDGET_FIELD_LIMITS.extensionsBytes} bytes`,
+      });
+    }
+  });
+
 /**
- * Publish-time strict variant: a manifest whose sdkVersion range only admits
- * SDK >= 1.0.0 must declare capabilities (possibly empty for widgets that
- * never touch Home Assistant — the declaration itself is what's required, so
- * consent has something honest to show).
+ * Write form: closed (an unknown key is refused) and capped. A manifest whose
+ * sdkVersion range only admits SDK >= 1.0.0 must declare capabilities, possibly
+ * empty, so consent has something honest to show.
  */
-export const publishManifestSchema = widgetManifestSchema.superRefine((manifest, ctx) => {
-  if (requiresCapabilities(manifest.sdkVersion) && manifest.capabilities === undefined) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["capabilities"],
-      message:
-        "Manifests targeting SDK >= 1.0.0 must declare capabilities (use [] for widgets that do not touch Home Assistant)",
-    });
-  }
-});
+export const publishManifestSchema = z
+  .strictObject({
+    ...manifestShape,
+    description: z.string().max(WIDGET_FIELD_LIMITS.description).optional(),
+    icon: z.string().max(WIDGET_FIELD_LIMITS.icon).optional(),
+    schema: withinJson.optional(),
+    defaultConfig: withinJson.optional(),
+    capabilities: capabilitiesSchema.max(WIDGET_FIELD_LIMITS.capabilities).optional(),
+    examples: z
+      .array(
+        exampleSchema.extend({
+          label: z.string().max(WIDGET_FIELD_LIMITS.exampleLabel).optional(),
+        }),
+      )
+      .max(WIDGET_FIELD_LIMITS.examples)
+      .optional(),
+    license: z.string().max(WIDGET_FIELD_LIMITS.license).optional(),
+    permissions: z
+      .array(z.string().max(WIDGET_FIELD_LIMITS.permissionChars))
+      .max(WIDGET_FIELD_LIMITS.permissions)
+      .optional(),
+    extensions: extensionsSchema.optional(),
+  })
+  .superRefine((manifest, ctx) => {
+    if (requiresCapabilities(manifest.sdkVersion) && manifest.capabilities === undefined) {
+      ctx.addIssue({ code: "custom", path: ["capabilities"], message: "capabilities_required" });
+    }
+    if (jsonBytes(manifest) > WIDGET_FIELD_LIMITS.manifestBytes) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Must serialize to at most ${WIDGET_FIELD_LIMITS.manifestBytes} bytes`,
+      });
+    }
+  });
 
 const SCOPE_REGEX = /^[a-z0-9][a-z0-9-]*$/;
 
 /** A published widget's name and version become storage keys and CDN paths. */
 export const WIDGET_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-export const WIDGET_FIELD_LIMITS = {
-  displayName: 100,
-  description: 4000,
-  version: 64,
-} as const;
 
 export const widgetVersionSchema = z
   .string()

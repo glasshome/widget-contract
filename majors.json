@@ -93,31 +93,6 @@
       "what": "readers of retired names move to `useMaterial().terms`"
     },
     {
-      "id": "L-W-009",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Max length on publish manifestJson"
-    },
-    {
-      "id": "L-W-010",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Decide whether round-trip fields (tag, version, bundleUrl, sha256Hash, _registry) stay in the manifest schema"
-    },
-    {
-      "id": "L-W-011",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Length caps on icon, license, author, releaseNotes"
-    },
-    {
-      "id": "L-W-012",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Element-count caps on permissions and capabilities arrays"
-    },
-    {
-      "id": "L-W-014",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Bounded extension container replaces .passthrough()"
-    },
-    {
       "id": "L-W-035",
       "targets": ["widget-contract@1.0.0"],
       "what": "10 MB bundle size cap as a contract value"
@@ -126,11 +101,6 @@
       "id": "L-W-036",
       "targets": ["widget-contract@1.0.0"],
       "what": "Later delete legacy publish route, pending status, presign flow, integrity check"
-    },
-    {
-      "id": "L-W-038",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "homepage and source move from the manifest to the widget row"
     },
     {
       "id": "L-W-048",
@@ -146,11 +116,6 @@
       "id": "L-W-068",
       "targets": ["widget-contract@1.0.0"],
       "what": "One files list replaces bundleSize, sha256Hash, cssSize, cssSha256Hash; old columns get removeIn"
-    },
-    {
-      "id": "L-W-076",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "widget-contract gets manifestJson byte cap; WIDGET_FIELD_LIMITS applied to manifest displayName/description"
     },
     {
       "id": "L-W-092",

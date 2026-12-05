@@ -19,7 +19,7 @@ const manifest = (extra: Record<string, unknown> = {}): WidgetManifest =>
     minSize: { w: 1, h: 1 },
     maxSize: { w: 2, h: 2 },
     sdkVersion: "^1.0.0",
-    examples: [{ label: "Living room" }],
+    examples: [{ label: "Living room", size: { w: 1, h: 1 }, config: {} }],
     schema: {
       type: "object",
       properties: {
@@ -260,8 +260,8 @@ describe("long descriptions", () => {
 });
 
 describe("localizeManifest", () => {
-  test("changes only the looked-up nodes and never name or displayName", () => {
-    const source = manifest({ displayName: "Climate" });
+  test("changes only the looked-up nodes and never the name", () => {
+    const source = manifest();
     const before = structuredClone(source);
     const out = localizeManifest(source, (key) =>
       key === "manifest.name"
@@ -280,7 +280,6 @@ describe("localizeManifest", () => {
     expect(out.schema).toEqual(expected);
     expect(source).toEqual(before);
     expect(source.name).toBe("Climate");
-    expect(source.displayName).toBe("Climate");
   });
 
   test("translates description, example labels and option labels", () => {
