@@ -26,11 +26,11 @@ export const WIDGET_FIELD_LIMITS = {
   capabilities: 32,
   examples: 20,
   exampleLabel: 100,
-  jsonBytes: 65_536,
+  jsonBytes: 131_072,
   jsonDepth: 24,
   extensionKeys: 16,
   extensionsBytes: 4_096,
-  manifestBytes: 131_072,
+  manifestBytes: 262_144,
 } as const;
 
 const jsonBytes = (value: unknown): number =>
@@ -62,6 +62,12 @@ const exampleSchema = z.object({
   config: z.record(z.string(), z.unknown()),
 });
 
+const readExampleSchema = z.object({
+  label: z.string().optional(),
+  size: GridSizeSchema.optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
+});
+
 const widgetCoreShape = {
   name: z.string().min(1),
   description: z.string().optional(),
@@ -78,7 +84,7 @@ const manifestShape = {
   defaultConfig: z.record(z.string(), z.unknown()).optional(),
   capabilities: capabilitiesSchema.optional(),
   configVersion: z.number().int().min(1).optional(),
-  examples: z.array(exampleSchema).optional(),
+  examples: z.array(readExampleSchema).optional(),
   license: z.string().optional(),
   permissions: z.array(z.string()).optional(),
   extensions: z.record(z.string(), z.json()).optional(),

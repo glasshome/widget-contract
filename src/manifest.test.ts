@@ -41,6 +41,12 @@ describe("widgetManifestSchema", () => {
     expect(widgetManifestSchema.parse(stock) as unknown).toEqual(stock);
   });
 
+  test("an example published with only a label still reads", () => {
+    expect(widgetManifestSchema.safeParse({ ...stock, examples: [{ label: "a" }] }).success).toBe(
+      true,
+    );
+  });
+
   test("a manifest past the write caps still reads", () => {
     expect(widgetManifestSchema.safeParse({ ...stock, schema: nest(30) }).success).toBe(true);
   });
@@ -141,17 +147,40 @@ describe("publishManifestSchema", () => {
     );
   });
 
-  test("a whole manifest past 131072 bytes is refused", () => {
+  test("a whole manifest past 262144 bytes is refused", () => {
     const description = "x".repeat(WIDGET_FIELD_LIMITS.description);
-    const examples = Array.from({ length: 20 }, () => ({
-      size: { w: 1, h: 1 },
-      config: { text: "y".repeat(WIDGET_FIELD_LIMITS.jsonBytes / 8) },
-    }));
-    const schema = { text: "z".repeat(WIDGET_FIELD_LIMITS.jsonBytes - 100) };
-    const result = publishManifestSchema.safeParse({ ...stock, description, examples, schema });
+    const bulk = { text: "z".repeat(WIDGET_FIELD_LIMITS.jsonBytes - 100) };
+    const result = publishManifestSchema.safeParse({
+      ...stock,
+      description,
+      schema: bulk,
+      defaultConfig: bulk,
+    });
     expect(result.success).toBe(false);
     expect(messages(result)).toContain(
       `Must serialize to at most ${WIDGET_FIELD_LIMITS.manifestBytes} bytes`,
+    );
+  });
+
+  test("text, list and label fields past their caps are refused", () => {
+    const refused = (patch: Record<string, unknown>) =>
+      publishManifestSchema.safeParse({ ...stock, ...patch }).success;
+    const label = (text: string) => [{ label: text, size: { w: 1, h: 1 }, config: {} }];
+    expect(refused({ description: "d".repeat(WIDGET_FIELD_LIMITS.description + 1) })).toBe(false);
+    expect(refused({ license: "l".repeat(WIDGET_FIELD_LIMITS.license + 1) })).toBe(false);
+    expect(refused({ permissions: Array.from({ length: 33 }, () => "network") })).toBe(false);
+    expect(refused({ permissions: ["p".repeat(WIDGET_FIELD_LIMITS.permissionChars + 1)] })).toBe(
+      false,
+    );
+    expect(refused({ examples: label("e".repeat(WIDGET_FIELD_LIMITS.exampleLabel + 1)) })).toBe(
+      false,
+    );
+    expect(refused({ examples: label("e".repeat(WIDGET_FIELD_LIMITS.exampleLabel)) })).toBe(true);
+  });
+
+  test("the write form needs size and config on an example", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, examples: [{ label: "a" }] }).success).toBe(
+      false,
     );
   });
 
