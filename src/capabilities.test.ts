@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
 import {
   type CapabilityGrant,
   capabilitiesSchema,
@@ -7,6 +7,8 @@ import {
   describeCapability,
   matchesCapability,
   matchesRead,
+  type ServiceCallFailureKind,
+  serviceCallFailure,
 } from "./capabilities";
 
 const lightControl: CapabilityGrant = { domain: "light", access: "control" };
@@ -495,5 +497,18 @@ describe("matchesRead", () => {
     expect(
       matchesRead([{ domain: "light", access: "read", entities: ["light.*"] }], "sun.sun"),
     ).toBe(false);
+  });
+});
+
+describe("serviceCallFailure", () => {
+  test("the host payload refused is a refusal, any other payload a failure", () => {
+    expect(serviceCallFailure("refused")).toBe("refused");
+    expect(serviceCallFailure("Service light.nope not found")).toBe("failed");
+    expect(serviceCallFailure("")).toBe("failed");
+  });
+
+  test("timeout and declined are kinds of the open union", () => {
+    expectTypeOf<"timeout">().toMatchTypeOf<ServiceCallFailureKind>();
+    expectTypeOf<"declined">().toMatchTypeOf<ServiceCallFailureKind>();
   });
 });

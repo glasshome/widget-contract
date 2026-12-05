@@ -49,6 +49,12 @@ export interface ServiceCallRpc {
   entityIds: string[];
 }
 
+export type ServiceCallFailureKind = "failed" | "refused" | "timeout" | "declined" | (string & {});
+
+export function serviceCallFailure(payload: string): ServiceCallFailureKind {
+  return payload === "refused" ? "refused" : "failed";
+}
+
 function globToRegex(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[a-z0-9_]*");
   return new RegExp(`^${escaped}$`);

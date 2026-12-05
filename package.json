@@ -32,6 +32,11 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
+    "./capabilities": {
+      "@glasshome/source": "./src/capabilities.ts",
+      "types": "./dist/capabilities.d.mts",
+      "import": "./dist/capabilities.mjs"
+    },
     "./clock": {
       "@glasshome/source": "./src/clock.ts",
       "types": "./dist/clock.d.mts",
