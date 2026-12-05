@@ -1,5 +1,7 @@
 export type { BundleFile } from "./bundle-key";
 export { bundleKey, isPlainSegment } from "./bundle-key";
+export type { HubErrorCode } from "./hub-errors";
+export { HUB_ERROR_CODES } from "./hub-errors";
 export type { CapabilityGrant, ServiceCallRpc } from "./capabilities";
 export {
   capabilitiesSchema,

@@ -23,11 +23,6 @@
       "what": "Publish wire takes bump"
     },
     {
-      "id": "D-51",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Verdict and refusal unions { kind }, open"
-    },
-    {
       "id": "D-52",
       "targets": ["widget-contract@1.0.0"],
       "what": "Published manifest closed, capped, extensions"
@@ -98,11 +93,6 @@
       "what": "readers of retired names move to `useMaterial().terms`"
     },
     {
-      "id": "L-W-004",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "widget-contract exports typed publish error kinds (already_published etc.) for the CLI to switch on"
-    },
-    {
       "id": "L-W-009",
       "targets": ["widget-contract@1.0.0"],
       "what": "Max length on publish manifestJson"
@@ -158,11 +148,6 @@
       "what": "One files list replaces bundleSize, sha256Hash, cssSize, cssSha256Hash; old columns get removeIn"
     },
     {
-      "id": "L-W-075",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Hub error body code becomes a union exported from widget-contract so CLI can read it"
-    },
-    {
       "id": "L-W-076",
       "targets": ["widget-contract@1.0.0"],
       "what": "widget-contract gets manifestJson byte cap; WIDGET_FIELD_LIMITS applied to manifest displayName/description"
@@ -171,11 +156,6 @@
       "id": "L-W-092",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "SDK re-exports full z; zod mini is no drop-in; SDK 2.0 material"
-    },
-    {
-      "id": "L-W-116",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Export the hub error code union (insufficient_scope and others) from widget-contract so the CLI can branch on it"
     },
     {
       "id": "L-W-130",
