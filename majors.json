@@ -48,11 +48,6 @@
       "what": "Publish body: one files list"
     },
     {
-      "id": "D-54",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "One SDK compat verdict"
-    },
-    {
       "id": "D-55",
       "targets": ["widget-contract@1.0.0"],
       "what": "Prose out of widget-contract"
@@ -81,11 +76,6 @@
       "id": "L-C-024",
       "targets": ["widget-contract@1.0.0"],
       "what": "`BY_MAJOR[2]` lists `iconify-icon`, `@glasshome/ui/solid` and `@glasshome/sync-layer*`, which the surface says 2.0 removes"
-    },
-    {
-      "id": "L-C-025",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "`checkSdkCompat` returns `warn-and-mount` for a minor mismatch and for `\"*\"`"
     },
     {
       "id": "L-C-030",
@@ -146,21 +136,6 @@
       "id": "L-W-014",
       "targets": ["widget-contract@1.0.0"],
       "what": "Bounded extension container replaces .passthrough()"
-    },
-    {
-      "id": "L-W-029",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "warn-and-mount outcome goes; \"*\" gets a binary verdict"
-    },
-    {
-      "id": "L-W-030",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "One predicate replaces checkSdkCompat plus satisfiesSdk"
-    },
-    {
-      "id": "L-W-031",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "Unmet floor inside the same major becomes incompatible at every door"
     },
     {
       "id": "L-W-035",

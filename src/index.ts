@@ -32,5 +32,5 @@ export {
   isHostProvidedModule,
   type SdkMajor,
 } from "./shared-modules";
-export type { VersionCheckResult } from "./version-compat";
-export { checkSdkCompat, requiresCapabilities, satisfiesSdk } from "./version-compat";
+export type { SdkBlockReason, SdkCompatVerdict } from "./version-compat";
+export { checkSdkCompat, requiresCapabilities } from "./version-compat";
