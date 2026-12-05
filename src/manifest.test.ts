@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import rawStock from "./fixtures/weather-manifest.json";
-import { PUBLISH_LIMITS } from "./sidecars";
+import { PUBLISH_LIMITS, SIDECAR_LIMITS } from "./sidecars";
 import {
   PublishBodySchema,
   PublishRequestSchema,
@@ -300,6 +300,20 @@ describe("publish request bump and files", () => {
     const stray = { path: "notes.txt", sha256: "c".repeat(64), bytes: 1 };
     expect(accepts({ bump: "patch", files: [js(1), stray] })).toBe(false);
     expect(accepts({ bump: "patch", bundleSize: 3 })).toBe(false);
+  });
+
+  test("the files list stops at the sidecar limit plus the two bundle files", () => {
+    const hero = (n: number) => ({ path: `files/h${n}.png`, sha256: "c".repeat(64), bytes: 1 });
+    const sidecars = (count: number) => Array.from({ length: count }, (_, n) => hero(n));
+    const atLimit = [js(1), ...sidecars(SIDECAR_LIMITS.files)];
+    expect(accepts({ bump: "patch", files: [...atLimit, { ...js(1), path: "index.css" }] })).toBe(
+      true,
+    );
+    const over = [...atLimit, { ...js(1), path: "index.css" }, hero(SIDECAR_LIMITS.files)];
+    expect(accepts({ bump: "patch", files: over })).toBe(false);
+    expect(
+      PublishBodySchema.safeParse({ action: "confirm", versionId: "v", files: over }).success,
+    ).toBe(false);
   });
 
   test("confirm carries the versionId and the files list", () => {
