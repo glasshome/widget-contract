@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { bundleKey } from "./bundle-key";
 import rawStock from "./fixtures/weather-manifest.json";
+import { PUBLISH_LIMITS } from "./sidecars";
 import {
+  PublishBodySchema,
   PublishRequestSchema,
   publishManifestSchema,
   WIDGET_FIELD_LIMITS,
@@ -220,40 +221,22 @@ describe("publishManifestSchema", () => {
   });
 });
 
-describe("bundleKey", () => {
-  test("matches the historical hub r2 layout", () => {
-    expect(bundleKey("glasshome", "clock", "1.0.0", "index.js")).toBe(
-      "@glasshome/clock/1.0.0/index.js",
-    );
-  });
-
-  test("css variant", () => {
-    expect(bundleKey("glasshome", "clock", "1.0.0", "index.css")).toBe(
-      "@glasshome/clock/1.0.0/index.css",
-    );
-  });
-});
-
 describe("publish request names and versions", () => {
   const request = {
     action: "request",
     scope: "glasshome",
     name: "binary-sensor",
     displayName: "Binary Sensor",
-    version: "1.2.0",
-    minSize: { w: 1, h: 1 },
-    maxSize: { w: 4, h: 4 },
-    sdkVersion: "^1.0.0",
-    bundleSize: 10,
-    sha256Hash: "abc",
-    manifestJson: "{}",
+    manifest: stock,
+    files: [{ path: "index.js", sha256: "a".repeat(64), bytes: 1000 }],
+    bump: "minor",
   };
   const accepts = (patch: Record<string, unknown>) =>
     PublishRequestSchema.safeParse({ ...request, ...patch }).success;
 
-  test("accepts a plain name and a semver version", () => {
+  test("accepts a plain name and a bump or a semver version", () => {
     expect(accepts({})).toBe(true);
-    expect(accepts({ version: "1.0.0-beta.1" })).toBe(true);
+    expect(accepts({ bump: undefined, version: "1.0.0-beta.1" })).toBe(true);
   });
 
   test("refuses names that could leave their path segment", () => {
@@ -264,16 +247,64 @@ describe("publish request names and versions", () => {
 
   test("refuses versions that are not strict semver", () => {
     for (const version of ["..", "../x", "v1.0.0", "1.0", "1.0.0/..", `1.0.0-${"a".repeat(64)}`]) {
-      expect(accepts({ version })).toBe(false);
+      expect(accepts({ bump: undefined, version })).toBe(false);
     }
   });
 });
 
-describe("bundleKey segments", () => {
-  test("refuses dot segments, separators and encodings", () => {
-    for (const bad of ["..", ".", "a/b", "a\\b", "%2e%2e", ""]) {
-      expect(() => bundleKey("glasshome", bad, "1.0.0", "index.js")).toThrow();
-      expect(() => bundleKey("glasshome", "clock", bad, "index.js")).toThrow();
-    }
+describe("publish request bump and files", () => {
+  const body = {
+    action: "request",
+    scope: "glasshome",
+    name: "weather",
+    displayName: "Weather",
+    manifest: stock,
+    files: [{ path: "index.js", sha256: "a".repeat(64), bytes: 1000 }],
+  };
+  const accepts = (patch: Record<string, unknown>) =>
+    PublishRequestSchema.safeParse({ ...body, ...patch }).success;
+  const js = (bytes: number) => ({ path: "index.js", sha256: "a".repeat(64), bytes });
+
+  test("carries exactly one of bump and version", () => {
+    expect(accepts({ bump: "minor" })).toBe(true);
+    expect(accepts({})).toBe(false);
+    expect(accepts({ bump: "minor", version: "1.0.0" })).toBe(false);
+    expect(accepts({ bump: "keep" })).toBe(false);
+  });
+
+  test("lists exactly one index.js and at most one index.css", () => {
+    expect(accepts({ bump: "patch", files: [] })).toBe(false);
+    expect(accepts({ bump: "patch", files: [js(1), js(2)] })).toBe(false);
+    const css = { path: "index.css", sha256: "b".repeat(64), bytes: 10 };
+    expect(accepts({ bump: "patch", files: [js(1), css] })).toBe(true);
+    expect(accepts({ bump: "patch", files: [js(1), css, css] })).toBe(false);
+  });
+
+  test("caps the bundle, the stylesheet and the total", () => {
+    expect(accepts({ bump: "patch", files: [js(PUBLISH_LIMITS.bundleBytes)] })).toBe(true);
+    expect(accepts({ bump: "patch", files: [js(PUBLISH_LIMITS.bundleBytes + 1)] })).toBe(false);
+    const css = (bytes: number) => ({ path: "index.css", sha256: "b".repeat(64), bytes });
+    expect(
+      accepts({ bump: "patch", files: [js(1), css(PUBLISH_LIMITS.stylesheetBytes + 1)] }),
+    ).toBe(false);
+    const hero = (n: number) => ({
+      path: `files/h${n}.png`,
+      sha256: "c".repeat(64),
+      bytes: 2_000_000,
+    });
+    const many = [js(1), ...Array.from({ length: 6 }, (_, n) => hero(n))];
+    expect(accepts({ bump: "patch", files: many })).toBe(false);
+  });
+
+  test("refuses a path outside the file grammar and any unknown key", () => {
+    const stray = { path: "notes.txt", sha256: "c".repeat(64), bytes: 1 };
+    expect(accepts({ bump: "patch", files: [js(1), stray] })).toBe(false);
+    expect(accepts({ bump: "patch", bundleSize: 3 })).toBe(false);
+  });
+
+  test("confirm carries the versionId and the files list", () => {
+    const confirm = { action: "confirm", versionId: "v", files: [js(1)] };
+    expect(PublishBodySchema.safeParse(confirm).success).toBe(true);
+    expect(PublishBodySchema.safeParse({ action: "confirm", versionId: "v" }).success).toBe(false);
   });
 });

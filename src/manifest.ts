@@ -1,7 +1,7 @@
 import { valid } from "semver";
 import { z } from "zod";
 import { capabilitiesSchema } from "./capabilities";
-import { SIDECAR_LIMITS } from "./sidecars";
+import { PUBLISH_LIMITS, SIDECAR_LIMITS, sidecarPathRefusal } from "./sidecars";
 import { requiresCapabilities } from "./version-compat";
 
 /**
@@ -166,36 +166,83 @@ export const widgetVersionSchema = z
   .max(WIDGET_FIELD_LIMITS.version)
   .refine((v) => valid(v) === v, "Must be a semver version like 1.2.0");
 
-const SidecarFileSchema = z.object({
+export const PublishFileSchema = z.strictObject({
   path: z.string().min(1).max(128),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   bytes: z.number().int().positive(),
 });
 
-export type SidecarFile = z.infer<typeof SidecarFileSchema>;
+export type PublishFile = z.infer<typeof PublishFileSchema>;
 
-export const PublishRequestSchema = z.object({
-  ...widgetCoreShape,
-  action: z.literal("request"),
-  scope: z.string().regex(SCOPE_REGEX, "Must be lowercase alphanumeric with hyphens"),
-  name: z
-    .string()
-    .regex(WIDGET_NAME_PATTERN, "Must be lowercase alphanumeric with hyphens, up to 64"),
-  displayName: z.string().min(1).max(WIDGET_FIELD_LIMITS.displayName),
-  description: z.string().max(WIDGET_FIELD_LIMITS.description).optional(),
-  version: widgetVersionSchema,
-  bundleSize: z.number().int().positive(),
-  sha256Hash: z.string().min(1),
-  cssSize: z.number().int().positive().optional(),
-  cssSha256Hash: z.string().min(1).optional(),
-  manifestJson: z.string().min(1),
-  files: z.array(SidecarFileSchema).max(SIDECAR_LIMITS.files).optional(),
-});
+const publishFiles = z.array(PublishFileSchema).max(SIDECAR_LIMITS.files + 2);
 
-export const PublishConfirmSchema = z.object({
+function publishFilesIssues(files: readonly PublishFile[], ctx: z.RefinementCtx): void {
+  const bundles = files.filter((file) => file.path === "index.js");
+  const sheets = files.filter((file) => file.path === "index.css");
+  if (bundles.length !== 1) {
+    ctx.addIssue({ code: "custom", path: ["files"], message: "Must list exactly one index.js" });
+  }
+  if (sheets.length > 1) {
+    ctx.addIssue({ code: "custom", path: ["files"], message: "Must list at most one index.css" });
+  }
+  if ((bundles[0]?.bytes ?? 0) > PUBLISH_LIMITS.bundleBytes) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `index.js must be at most ${PUBLISH_LIMITS.bundleBytes} bytes`,
+    });
+  }
+  if ((sheets[0]?.bytes ?? 0) > PUBLISH_LIMITS.stylesheetBytes) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `index.css must be at most ${PUBLISH_LIMITS.stylesheetBytes} bytes`,
+    });
+  }
+  if (files.reduce((sum, file) => sum + file.bytes, 0) > SIDECAR_LIMITS.versionBytes) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `Files must total at most ${SIDECAR_LIMITS.versionBytes} bytes`,
+    });
+  }
+  for (const file of files) {
+    if (file.path === "index.js" || file.path === "index.css") continue;
+    const refusal = sidecarPathRefusal(file.path);
+    if (refusal) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["files"],
+        message: `${file.path}: ${refusal.kind}`,
+      });
+    }
+  }
+}
+
+export const PublishRequestSchema = z
+  .strictObject({
+    action: z.literal("request"),
+    scope: z.string().regex(SCOPE_REGEX, "Must be lowercase alphanumeric with hyphens"),
+    name: z
+      .string()
+      .regex(WIDGET_NAME_PATTERN, "Must be lowercase alphanumeric with hyphens, up to 64"),
+    displayName: z.string().min(1).max(WIDGET_FIELD_LIMITS.displayName),
+    manifest: publishManifestSchema,
+    files: publishFiles,
+    bump: z.enum(["patch", "minor", "major"]).optional(),
+    version: widgetVersionSchema.optional(),
+  })
+  .superRefine((request, ctx) => {
+    if ((request.bump === undefined) === (request.version === undefined)) {
+      ctx.addIssue({ code: "custom", message: "Must carry exactly one of bump and version" });
+    }
+    publishFilesIssues(request.files, ctx);
+  });
+
+export const PublishConfirmSchema = z.strictObject({
   action: z.literal("confirm"),
   versionId: z.string().min(1),
-  files: z.array(SidecarFileSchema).max(SIDECAR_LIMITS.files).optional(),
+  files: publishFiles,
 });
 
 export const PublishBodySchema = z.discriminatedUnion("action", [

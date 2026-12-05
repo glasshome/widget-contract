@@ -28,11 +28,6 @@
       "what": "Published manifest closed, capped, extensions"
     },
     {
-      "id": "D-53",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Publish body: one files list"
-    },
-    {
       "id": "D-55",
       "targets": ["widget-contract@1.0.0"],
       "what": "Prose out of widget-contract"
@@ -93,16 +88,6 @@
       "what": "readers of retired names move to `useMaterial().terms`"
     },
     {
-      "id": "L-W-035",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "10 MB bundle size cap as a contract value"
-    },
-    {
-      "id": "L-W-036",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Later delete legacy publish route, pending status, presign flow, integrity check"
-    },
-    {
       "id": "L-W-048",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "Rename manifest schema to configSchema"
@@ -113,29 +98,14 @@
       "what": "\"2.0.0\" conflates SDK, CLI, contract; CLI gate flips belong to widget-cli 1.0"
     },
     {
-      "id": "L-W-068",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "One files list replaces bundleSize, sha256Hash, cssSize, cssSha256Hash; old columns get removeIn"
-    },
-    {
       "id": "L-W-092",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "SDK re-exports full z; zod mini is no drop-in; SDK 2.0 material"
     },
     {
-      "id": "L-W-130",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Hub accepts more than two upload slots, or the build inlines chunks"
-    },
-    {
       "id": "L-W-139",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "widget-contract and ui releases owed before next dash cut, all minor"
-    },
-    {
-      "id": "L-W-157",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "No-sidecar versions return files: [], schema accepts absent and empty; publish files? stays optional for old CLIs (plan-3b-sidecar-door.md:122)"
     },
     {
       "id": "L-W-159",

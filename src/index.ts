@@ -1,4 +1,3 @@
-export type { BundleFile } from "./bundle-key";
 export { bundleKey, isPlainSegment } from "./bundle-key";
 export type { HubErrorCode } from "./hub-errors";
 export { HUB_ERROR_CODES } from "./hub-errors";
@@ -11,12 +10,13 @@ export {
   matchesRead,
   serviceCallFailure,
 } from "./capabilities";
-export type { SidecarFile, WidgetManifest } from "./manifest";
+export type { PublishFile, WidgetManifest } from "./manifest";
 export {
   formatSchemaError,
   GridSizeSchema,
   PublishBodySchema,
   PublishConfirmSchema,
+  PublishFileSchema,
   PublishRequestSchema,
   publishManifestSchema,
   WIDGET_FIELD_LIMITS,
