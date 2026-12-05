@@ -60,7 +60,7 @@ export function analyze(
   };
   let problem: "icu_syntax" | "icu_feature" | undefined;
 
-  // fallow-ignore-next-line complexity -- moved unchanged from i18n.ts
+  // fallow-ignore-next-line complexity -- exhaustive ICU element walk
   const walk = (elements: MessageFormatElement[], depth: number): void => {
     if (depth > MAX_ICU_DEPTH) {
       problem ??= "icu_syntax";

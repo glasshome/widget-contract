@@ -13,7 +13,7 @@ export function parseVersion(v: string): Version | null {
   return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), prerelease: m[4] };
 }
 
-// fallow-ignore-next-line complexity -- moved unchanged from sdk-floor.ts
+// fallow-ignore-next-line complexity -- exhaustive prerelease comparison
 function comparePrerelease(a: string, b: string): number {
   const as = a.split(".");
   const bs = b.split(".");
