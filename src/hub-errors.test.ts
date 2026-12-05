@@ -10,3 +10,9 @@ test("codes are unique and sorted", () => {
   expect(new Set(HUB_ERROR_CODES).size).toBe(HUB_ERROR_CODES.length);
   expect([...HUB_ERROR_CODES].sort()).toEqual([...HUB_ERROR_CODES]);
 });
+
+test("the codes a publishing client meets include the auth and moderation answers", () => {
+  expect(HUB_ERROR_CODES).toEqual(
+    expect.arrayContaining(["unauthenticated", "moderation_removed", "version_not_found"]),
+  );
+});

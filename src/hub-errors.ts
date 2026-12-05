@@ -13,6 +13,7 @@ export const HUB_ERROR_CODES = [
   "invalid_manifest",
   "invalid_name",
   "invalid_token",
+  "moderation_removed",
   "not_found",
   "not_owner",
   "publishing_disabled",
@@ -20,11 +21,13 @@ export const HUB_ERROR_CODES = [
   "scope_not_allowed",
   "sdk_version_mismatch",
   "stylesheet_too_large",
+  "unauthenticated",
   "upload_closed",
   "upload_rejected",
   "upload_timed_out",
   "upload_too_large",
   "version_busy",
+  "version_not_found",
   "version_not_pending",
 ] as const;
 
