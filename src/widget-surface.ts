@@ -1,5 +1,5 @@
 import surfaceV2 from "./widget-surface-v2.json" with { type: "json" };
-import { importsOf } from "./sdk-floor";
+import { importsOf } from "./internal/module-imports";
 import type { SdkMajor } from "./sdk-version";
 
 export interface WidgetSurface {

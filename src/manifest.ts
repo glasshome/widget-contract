@@ -131,40 +131,6 @@ export const PublishBodySchema = z.discriminatedUnion("action", [
 ]);
 
 /**
- * Serialize a GridSize to a JSON string for database storage.
- */
-export function serializeGridSize(size: z.infer<typeof GridSizeSchema>): string {
-  return JSON.stringify(size);
-}
-
-/**
- * Parse a GridSize from a database text column or API response.
- * Accepts a JSON string, an already-parsed object, or garbage.
- * Returns the fallback for any value that doesn't validate.
- */
-export function parseGridSize(
-  raw: unknown,
-  fallback: z.infer<typeof GridSizeSchema> = { w: 1, h: 1 },
-): z.infer<typeof GridSizeSchema> {
-  if (raw != null && typeof raw === "object") {
-    const result = GridSizeSchema.safeParse(raw);
-    if (result.success) return result.data;
-  }
-
-  if (typeof raw === "string") {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      const result = GridSizeSchema.safeParse(parsed);
-      if (result.success) return result.data;
-    } catch {
-      // not valid JSON — fall through
-    }
-  }
-
-  return fallback;
-}
-
-/**
  * Format a zod error into a single user-friendly string.
  * Groups issues by path so the output reads like a bulleted list.
  */

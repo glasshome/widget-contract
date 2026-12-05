@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import {
-  buildSdkVersion,
-  deriveFloor,
-  exportNames,
-  importsOf,
-  sdkImportsOf,
-  uiImportsOf,
-} from "./sdk-floor";
+import { deriveFloor, exportNames, sdkImportsOf } from "./sdk-floor";
+import { importsOf, uiImportsOf } from "./internal/module-imports";
+import { buildSdkVersion } from "./sdk-version";
 
 const minified = `import{Widget as a,useDaylight as b}from"@glasshome/widget-sdk";`;
 const spaced = `import { Badge as p, useDaylight as pe, useService as O } from "@glasshome/widget-sdk";`;

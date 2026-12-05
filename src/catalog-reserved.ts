@@ -1,14 +1,6 @@
-import { collect, type ManifestWords, MAX_TEXT_CHARS } from "./catalog-keys";
+import { collect, type ManifestWords, MAX_TEXT_CHARS } from "./internal/catalog-walk";
 import { compileMessage, parseCatalog } from "./i18n";
 import { nameRefusal } from "./name-refusal";
-
-export {
-  type JsonSchema,
-  localizeManifest,
-  type LocalizedManifestText,
-  type ManifestWords,
-  reservedSegment,
-} from "./catalog-keys";
 
 export type ReservedRefusal = {
   key: string;

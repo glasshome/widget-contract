@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  localizeManifest,
   reservedKeys,
   reservedKeysLeftOut,
   reservedLocaleRefusals,
   reservedRefusals,
-  reservedSegment,
 } from "./catalog-reserved";
+import { localizeManifest } from "./catalog-keys";
+import { reservedSegment } from "./internal/catalog-walk";
 import { CATALOG_LIMITS, KEY_PATTERN, parseCatalog } from "./i18n";
 import { WIDGET_FIELD_LIMITS, widgetManifestSchema, type WidgetManifest } from "./manifest";
 

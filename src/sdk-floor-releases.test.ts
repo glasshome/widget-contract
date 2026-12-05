@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { deriveFloor, missingReleases, releasesInChangelog } from "./sdk-floor";
+import { missingReleases } from "./internal/versions";
+import { deriveFloor, releasesInChangelog } from "./sdk-floor";
 
 const importing = (names: string) => `import{${names}}from"@glasshome/widget-sdk";`;
 
