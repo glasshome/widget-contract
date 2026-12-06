@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "title": "Title",
+      "description": "Optional display name override",
+      "type": "string"
+    },
+    "entityIds": {
+      "default": [],
+      "domain": "light",
+      "title": "Entities",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lamp": {
+      "default": "table",
+      "title": "Lamp picture",
+      "labels": {
+        "table": "Table lamp",
+        "floor": "Floor lamp",
+        "pendant": "Pendant",
+        "desk": "Desk lamp",
+        "mushroom": "Mushroom lamp",
+        "ceiling": "Ceiling light",
+        "sconce": "Wall light",
+        "bulb": "Bare bulb"
+      },
+      "icons": {
+        "table": "mdi:lamp",
+        "floor": "mdi:floor-lamp",
+        "pendant": "mdi:ceiling-light",
+        "desk": "mdi:desk-lamp",
+        "mushroom": "mdi:mushroom-outline",
+        "ceiling": "mdi:ceiling-light-flat",
+        "sconce": "mdi:wall-sconce-round",
+        "bulb": "mdi:lightbulb-filament"
+      },
+      "type": "string",
+      "enum": [
+        "table",
+        "floor",
+        "pendant",
+        "desk",
+        "mushroom",
+        "ceiling",
+        "sconce",
+        "bulb"
+      ]
+    }
+  },
+  "required": [
+    "entityIds",
+    "lamp"
+  ],
+  "additionalProperties": false
+}

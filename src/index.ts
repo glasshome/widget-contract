@@ -1,6 +1,8 @@
 export { bundleKey, isPlainSegment } from "./bundle-key";
 export type { HubErrorCode } from "./hub-errors";
 export { HUB_ERROR_CODES } from "./hub-errors";
+export type { BreakingReason, SettingsChange, SettingsSchema } from "./settings-compare";
+export { compareSettings } from "./settings-compare";
 export type { CapabilityGrant, ServiceCallFailureKind, ServiceCallRpc } from "./capabilities";
 export {
   capabilitiesSchema,

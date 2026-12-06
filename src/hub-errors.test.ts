@@ -16,3 +16,8 @@ test("the codes a publishing client meets include the auth and moderation answer
     expect.arrayContaining(["unauthenticated", "moderation_removed", "version_not_found"]),
   );
 });
+
+test("the settings codes are listed", () => {
+  expect(HUB_ERROR_CODES).toContain("migrate_step_required");
+  expect(HUB_ERROR_CODES).toContain("config_version_lowered");
+});
