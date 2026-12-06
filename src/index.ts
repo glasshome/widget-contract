@@ -5,10 +5,34 @@ export type { CapabilityGrant, ServiceCallFailureKind, ServiceCallRpc } from "./
 export {
   capabilitiesSchema,
   capabilityGrantSchema,
+  ENTITY_ID_PATTERN,
   matchesCapability,
   matchesRead,
   serviceCallFailure,
 } from "./capabilities";
+export type {
+  Command,
+  CommandOf,
+  Condition,
+  DeviceClassOf,
+  Kind,
+  KindsOf,
+  Reach,
+  StateOf,
+  ValueOf,
+} from "./kinds";
+export {
+  COMMANDS,
+  CONDITIONS,
+  DEVICE_CLASSES,
+  isKind,
+  KIND_ALIASES,
+  KINDS,
+  ON_MEANING,
+  RANGED,
+  REACH,
+  STATE_WORDS,
+} from "./kinds";
 export type { PublishFile, WidgetManifest } from "./manifest";
 export {
   formatSchemaError,

@@ -466,3 +466,66 @@ describe("serviceCallFailure", () => {
     expectTypeOf<"declined">().toMatchTypeOf<ServiceCallFailureKind>();
   });
 });
+
+describe("command words and helper kinds (R-42, R-53, R-73)", () => {
+  test("a grant narrows by command word", () => {
+    expect(
+      capabilityGrantSchema.safeParse({
+        domain: "light",
+        access: "control",
+        services: ["colorTemp"],
+      }).success,
+    ).toBe(true);
+    expect(
+      matchesCapability([{ domain: "light", access: "control", services: ["turn_on"] }], {
+        domain: "light",
+        service: "power",
+        entityIds: ["light.a"],
+      }),
+    ).toBe(false);
+  });
+
+  test("a scene grant reaches scripts, a switch grant reaches input booleans", () => {
+    expect(
+      matchesCapability([{ domain: "scene", access: "control" }], {
+        domain: "scene",
+        service: "press",
+        entityIds: ["script.night"],
+      }),
+    ).toBe(true);
+    expect(matchesRead([{ domain: "switch", access: "read" }], "input_boolean.guest")).toBe(true);
+    expect(
+      matchesCapability([{ domain: "switch", access: "control" }], {
+        domain: "switch",
+        service: "power",
+        entityIds: ["input_boolean.guest"],
+      }),
+    ).toBe(true);
+  });
+
+  test("an alias admits one way only", () => {
+    expect(matchesRead([{ domain: "input_boolean", access: "read" }], "switch.kettle")).toBe(false);
+    expect(
+      matchesCapability([{ domain: "input_boolean", access: "control" }], {
+        domain: "switch",
+        service: "power",
+        entityIds: ["switch.kettle"],
+      }),
+    ).toBe(false);
+  });
+
+  test("an id that fails the pattern is refused", () => {
+    expect(matchesRead([{ domain: "light", access: "read" }], "light.Porch")).toBe(false);
+    expect(matchesRead([{ domain: "light", access: "read" }], "light")).toBe(false);
+  });
+
+  test("entity patterns still parse", () => {
+    expect(
+      capabilityGrantSchema.safeParse({
+        domain: "light",
+        access: "read",
+        entities: ["light.living_*"],
+      }).success,
+    ).toBe(true);
+  });
+});

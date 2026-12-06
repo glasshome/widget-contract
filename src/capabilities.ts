@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { KIND_ALIASES } from "./kinds";
 
 /**
  * Capability grammar for widget home-control access.
@@ -10,14 +11,18 @@ import { z } from "zod";
  * it runs in the Hub (Node), the Dash main thread, and the HA bridge Worker.
  */
 
-const DOMAIN_REGEX = /^[a-z_][a-z0-9_]*$/;
+const PREFIX_SOURCE = "[a-z_][a-z0-9_]*";
+
+const DOMAIN_REGEX = new RegExp(`^${PREFIX_SOURCE}$`);
 
 // Entity narrowing patterns: literal entity ids with optional "*" globs in
 // the object id, e.g. "light.living_*". The domain part stays literal so a
 // pattern can never widen a grant beyond its domain.
-const ENTITY_PATTERN_REGEX = /^[a-z_][a-z0-9_]*\.[a-z0-9_*]+$/;
+const ENTITY_PATTERN_REGEX = new RegExp(`^${PREFIX_SOURCE}\\.[a-z0-9_*]+$`);
 
-const SERVICE_REGEX = /^[a-z0-9_]+$/;
+export const ENTITY_ID_PATTERN = new RegExp(`^(?<prefix>${PREFIX_SOURCE})\\.(?<local>[a-z0-9_]+)$`);
+
+const SERVICE_REGEX = /^[a-z][a-zA-Z0-9_]*$/;
 
 export const capabilityGrantSchema = z.object({
   domain: z.string().regex(DOMAIN_REGEX, "Must be a Home Assistant domain like 'light'"),
@@ -60,13 +65,19 @@ function globToRegex(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
-function entityDomain(entityId: string): string {
-  const dot = entityId.indexOf(".");
-  return dot === -1 ? "" : entityId.slice(0, dot);
+function entityPrefix(entityId: string): string | undefined {
+  return ENTITY_ID_PATTERN.exec(entityId)?.groups?.prefix;
+}
+
+function prefixReachesDomain(prefix: string, domain: string): boolean {
+  if (prefix === domain) return true;
+  return Object.hasOwn(KIND_ALIASES, prefix) && KIND_ALIASES[prefix] === domain;
 }
 
 function grantAllowsEntity(grant: CapabilityGrant, entityId: string): boolean {
-  if (!grant.entities) return entityDomain(entityId) === grant.domain;
+  const prefix = entityPrefix(entityId);
+  if (prefix === undefined) return false;
+  if (!grant.entities) return prefixReachesDomain(prefix, grant.domain);
   return grant.entities.some((pattern) => globToRegex(pattern).test(entityId));
 }
 
@@ -128,7 +139,9 @@ export function matchesCapability(caps: readonly CapabilityGrant[], rpc: Service
  * whose domain and entity narrowing cover the entity. Control implies read.
  */
 export function matchesRead(caps: readonly CapabilityGrant[], entityId: string): boolean {
+  const prefix = entityPrefix(entityId);
+  if (prefix === undefined) return false;
   return caps.some(
-    (grant) => entityDomain(entityId) === grant.domain && grantAllowsEntity(grant, entityId),
+    (grant) => prefixReachesDomain(prefix, grant.domain) && grantAllowsEntity(grant, entityId),
   );
 }
