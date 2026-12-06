@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   BY_MAJOR,
+  cssReadVerdict,
   isHostProvidedModule,
+  READABLE_CSS,
+  RETIRED_CSS,
   surfaceViolations,
   WIDGET_SURFACE_V2,
 } from "./widget-surface";
@@ -69,5 +72,41 @@ describe("served modules per SDK major", () => {
       expect(isHostProvidedModule("@glasshome/widget-sdk/vite", major)).toBe(false);
       expect(isHostProvidedModule("solid-js/html", major)).toBe(false);
     }
+  });
+});
+
+describe("cssReadVerdict", () => {
+  test("a listed name or prefix reads, a glass name warns, a private or retired name is refused", () => {
+    expect(cssReadVerdict("--material-tint")).toEqual({ kind: "read" });
+    expect(cssReadVerdict("--widget-gap")).toEqual({ kind: "read" });
+    expect(cssReadVerdict("--glass-blur")).toEqual({ kind: "warn" });
+    expect(cssReadVerdict("--material-ink")).toEqual({ kind: "refuse" });
+    expect(cssReadVerdict("--_tint")).toEqual({ kind: "refuse" });
+    expect(cssReadVerdict("--love")).toEqual({ kind: "unlisted" });
+  });
+
+  test("the lists are frozen and no retired name is readable", () => {
+    expect(Object.isFrozen(READABLE_CSS.names)).toBe(true);
+    expect(Object.isFrozen(READABLE_CSS.prefixes)).toBe(true);
+    expect(Object.isFrozen(READABLE_CSS.warn)).toBe(true);
+    expect(Object.isFrozen(RETIRED_CSS)).toBe(true);
+    expect(RETIRED_CSS).toHaveLength(9);
+    for (const name of RETIRED_CSS) expect(READABLE_CSS.names).not.toContain(name);
+  });
+
+  test("the host tokens stock bundles read are listed", () => {
+    for (const name of [
+      "--surface-tone",
+      "--surface-wash",
+      "--radius",
+      "--shadow",
+      "--font-mono",
+      "--duration-morph",
+      "--ease-morph",
+      "--motion-play",
+    ]) {
+      expect(cssReadVerdict(name)).toEqual({ kind: "read" });
+    }
+    expect(READABLE_CSS.names.filter((n) => n.startsWith("--material-"))).toHaveLength(12);
   });
 });

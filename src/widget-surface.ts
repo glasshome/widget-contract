@@ -48,3 +48,96 @@ export function surfaceViolations(code: string, surface: WidgetSurface): string[
     return names.size === 0 ? [] : moduleViolations(module, names, surface);
   });
 }
+
+const MATERIAL_NAMES = [
+  "accent",
+  "blur",
+  "clarity",
+  "control-fill",
+  "control-knob",
+  "control-track",
+  "face",
+  "glow",
+  "pressed",
+  "raised",
+  "tint",
+  "well",
+].map((name) => `--material-${name}`);
+
+const THEME_COLOURS = [
+  "background",
+  "foreground",
+  "card",
+  "card-foreground",
+  "popover",
+  "popover-foreground",
+  "primary",
+  "primary-foreground",
+  "secondary",
+  "secondary-foreground",
+  "muted",
+  "muted-foreground",
+  "accent",
+  "accent-foreground",
+  "destructive",
+  "destructive-foreground",
+  "border",
+  "input",
+  "ring",
+  "scrim",
+  "success",
+  "warning",
+  "primary-tint-foreground",
+  "accent-tint-foreground",
+  "warning-tint-foreground",
+  "chart-1",
+  "chart-3",
+  "chart-4",
+].map((name) => `--${name}`);
+
+/** The custom properties a widget may read; frozen for 2.x, new names append. */
+export const READABLE_CSS: {
+  readonly prefixes: readonly string[];
+  readonly names: readonly string[];
+  readonly warn: readonly string[];
+} = Object.freeze({
+  prefixes: Object.freeze(["--widget-"]),
+  names: Object.freeze([
+    ...MATERIAL_NAMES,
+    "--surface-tone",
+    "--surface-wash",
+    ...THEME_COLOURS,
+    "--radius",
+    "--shadow",
+    "--font-mono",
+    "--duration-morph",
+    "--ease-morph",
+    "--motion-play",
+  ]),
+  warn: Object.freeze(["--glass-"]),
+});
+
+/** Material names SDK 2 removed; a widget that reads one is refused. */
+export const RETIRED_CSS: readonly string[] = Object.freeze(
+  [
+    "depth",
+    "hue",
+    "reach",
+    "ink",
+    "ink-level",
+    "ink-lift",
+    "edge-width",
+    "edge-ink",
+    "edge-accent",
+  ].map((name) => `--material-${name}`),
+);
+
+export function cssReadVerdict(name: string): {
+  kind: "read" | "warn" | "refuse" | "unlisted" | (string & {});
+} {
+  if (name.startsWith("--_") || RETIRED_CSS.includes(name)) return { kind: "refuse" };
+  if (READABLE_CSS.names.includes(name)) return { kind: "read" };
+  if (READABLE_CSS.prefixes.some((prefix) => name.startsWith(prefix))) return { kind: "read" };
+  if (READABLE_CSS.warn.some((prefix) => name.startsWith(prefix))) return { kind: "warn" };
+  return { kind: "unlisted" };
+}
