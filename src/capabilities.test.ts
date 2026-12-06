@@ -457,6 +457,7 @@ describe("matchesRead", () => {
 describe("serviceCallFailure", () => {
   test("the host payload refused is a refusal, any other payload a failure", () => {
     expect(serviceCallFailure("refused")).toBe("refused");
+    expect(serviceCallFailure("unsupported")).toBe("unsupported");
     expect(serviceCallFailure("Service light.nope not found")).toBe("failed");
     expect(serviceCallFailure("")).toBe("failed");
   });

@@ -54,10 +54,17 @@ export interface ServiceCallRpc {
   entityIds: string[];
 }
 
-export type ServiceCallFailureKind = "failed" | "refused" | "timeout" | "declined" | (string & {});
+export type ServiceCallFailureKind =
+  | "failed"
+  | "refused"
+  | "unsupported"
+  | "timeout"
+  | "declined"
+  | (string & {});
 
+/** A host's failed-call payload as the kind the guest rejects with; any other payload broke on the way. */
 export function serviceCallFailure(payload: string): ServiceCallFailureKind {
-  return payload === "refused" ? "refused" : "failed";
+  return payload === "refused" || payload === "unsupported" ? payload : "failed";
 }
 
 function globToRegex(pattern: string): RegExp {
