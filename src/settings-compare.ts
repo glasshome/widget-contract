@@ -95,7 +95,9 @@ function variantsChanged(before: Json, after: Json): boolean {
 }
 
 function visit(path: string, before: Json, after: Json, out: Finding[]): void {
-  const push = (reason: BreakingReason) => out.push({ field: path, reason });
+  const push = (reason: BreakingReason): void => {
+    out.push({ field: path, reason });
+  };
   if (typeChanged(before, after)) return push("type");
   if (before.domain !== after.domain) return push("kind");
   if (variantsChanged(before, after)) return push("variant");
