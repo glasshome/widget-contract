@@ -28,11 +28,6 @@
       "what": "Published manifest closed, capped, extensions"
     },
     {
-      "id": "D-55",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Prose out of widget-contract"
-    },
-    {
       "id": "D-56",
       "targets": ["widget-contract@1.0.0"],
       "what": "widget-contract hygiene"

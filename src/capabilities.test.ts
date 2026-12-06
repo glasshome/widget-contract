@@ -3,8 +3,6 @@ import {
   type CapabilityGrant,
   capabilitiesSchema,
   capabilityGrantSchema,
-  DOMAIN_LABELS,
-  describeCapability,
   matchesCapability,
   matchesRead,
   type ServiceCallFailureKind,
@@ -268,50 +266,6 @@ describe("capability schemas", () => {
       { domain: "media_player", access: "control", services: ["media_play", "media_pause"] },
     ]);
     expect(result.success).toBe(true);
-  });
-});
-
-describe("describeCapability", () => {
-  test("control sentence for a known domain", () => {
-    expect(describeCapability(lightControl)).toBe("Control your lights");
-  });
-
-  test("read sentence", () => {
-    expect(describeCapability({ domain: "climate", access: "read" })).toBe("Read your thermostat");
-  });
-
-  test("no two domains share a consent sentence", () => {
-    const sentences = Object.keys(DOMAIN_LABELS).map((domain) =>
-      describeCapability({ domain, access: "read" }),
-    );
-    expect(new Set(sentences).size).toBe(sentences.length);
-  });
-
-  test("entity narrowing is shown", () => {
-    expect(describeCapability(livingLights)).toBe("Control your lights (light.living_*)");
-  });
-
-  test("service narrowing is shown in plain words", () => {
-    expect(describeCapability(lightOnOffOnly)).toBe(
-      "Control your lights (only turn on and turn off)",
-    );
-  });
-
-  test("entity and service narrowing share one parenthesis", () => {
-    expect(
-      describeCapability({
-        domain: "light",
-        access: "control",
-        entities: ["light.kitchen"],
-        services: ["turn_on"],
-      }),
-    ).toBe("Control your lights (light.kitchen, only turn on)");
-  });
-
-  test("unknown domain falls back to readable generic", () => {
-    expect(describeCapability({ domain: "lawn_mower", access: "control" })).toBe(
-      "Control your lawn mower devices",
-    );
   });
 });
 

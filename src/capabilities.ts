@@ -4,7 +4,7 @@ import { z } from "zod";
  * Capability grammar for widget home-control access.
  *
  * One grant = one consent sentence. The same grant object is rendered at
- * install time (describeCapability) and enforced at runtime
+ * install time and enforced at runtime
  * (matchesCapability), so what the user approved is what gets enforced,
  * by construction. Keep this file free of UI and platform dependencies:
  * it runs in the Hub (Node), the Dash main thread, and the HA bridge Worker.
@@ -131,54 +131,4 @@ export function matchesRead(caps: readonly CapabilityGrant[], entityId: string):
   return caps.some(
     (grant) => entityDomain(entityId) === grant.domain && grantAllowsEntity(grant, entityId),
   );
-}
-
-// Friendly plural names for the domains a homeowner will actually see in a
-// consent prompt. Anything unlisted falls back to the raw domain name.
-export const DOMAIN_LABELS: Record<string, string> = {
-  alarm_control_panel: "alarm system",
-  binary_sensor: "on/off sensors",
-  button: "buttons",
-  camera: "cameras",
-  climate: "thermostat",
-  cover: "blinds and covers",
-  fan: "fans",
-  humidifier: "humidifiers",
-  input_boolean: "toggles",
-  light: "lights",
-  lock: "locks",
-  media_player: "media players",
-  number: "adjustable values",
-  remote: "remotes",
-  scene: "scenes",
-  script: "scripts",
-  select: "selectors",
-  sensor: "sensors",
-  siren: "sirens",
-  sun: "sunrise and sunset times",
-  switch: "switches",
-  vacuum: "vacuums",
-  valve: "valves",
-  water_heater: "water heater",
-  weather: "weather data",
-};
-
-/**
- * Render a grant as the consent sentence shown to the user. Generated from
- * the same object matchesCapability enforces, so the consent screen cannot
- * drift from enforcement.
- */
-export function describeCapability(cap: CapabilityGrant): string {
-  const label = DOMAIN_LABELS[cap.domain] ?? `${cap.domain.replace(/_/g, " ")} devices`;
-  const verb = cap.access === "control" ? "Control" : "Read";
-  const scope = [
-    ...(cap.entities ? [cap.entities.join(", ")] : []),
-    ...(cap.services ? [`only ${englishList(cap.services.map((s) => s.replace(/_/g, " ")))}`] : []),
-  ];
-  return scope.length > 0 ? `${verb} your ${label} (${scope.join(", ")})` : `${verb} your ${label}`;
-}
-
-function englishList(items: readonly string[]): string {
-  if (items.length < 3) return items.join(" and ");
-  return `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
 }
