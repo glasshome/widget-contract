@@ -40,21 +40,9 @@
         "bulb": "mdi:lightbulb-filament"
       },
       "type": "string",
-      "enum": [
-        "table",
-        "floor",
-        "pendant",
-        "desk",
-        "mushroom",
-        "ceiling",
-        "sconce",
-        "bulb"
-      ]
+      "enum": ["table", "floor", "pendant", "desk", "mushroom", "ceiling", "sconce", "bulb"]
     }
   },
-  "required": [
-    "entityIds",
-    "lamp"
-  ],
+  "required": ["entityIds", "lamp"],
   "additionalProperties": false
 }
