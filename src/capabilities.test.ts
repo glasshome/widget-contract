@@ -7,6 +7,7 @@ import {
   matchesRead,
   type ServiceCallFailureKind,
   serviceCallFailure,
+  doorFailure,
 } from "./capabilities";
 
 const lightControl: CapabilityGrant = { domain: "light", access: "control" };
@@ -451,6 +452,18 @@ describe("matchesRead", () => {
     expect(
       matchesRead([{ domain: "light", access: "read", entities: ["light.*"] }], "sun.sun"),
     ).toBe(false);
+  });
+});
+
+describe("doorFailure", () => {
+  test("each code a door refuses with names one kind; any other code names none", () => {
+    expect(doorFailure("CAPABILITY_DENIED")).toBe("refused");
+    expect(doorFailure("UNSUPPORTED")).toBe("unsupported");
+    expect(doorFailure("UNBRIDGED")).toBe("unsupported");
+    expect(doorFailure("TIMEOUT")).toBe("timeout");
+    expect(doorFailure("ERROR")).toBeUndefined();
+    expect(doorFailure("constructor")).toBeUndefined();
+    expect(doorFailure(undefined)).toBeUndefined();
   });
 });
 

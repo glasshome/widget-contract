@@ -62,6 +62,21 @@ export type ServiceCallFailureKind =
   | "declined"
   | (string & {});
 
+/** The codes a host's door refuses with, as the kind a widget hears. */
+const DOOR_FAILURES: Readonly<Record<string, ServiceCallFailureKind>> = Object.freeze({
+  CAPABILITY_DENIED: "refused",
+  UNSUPPORTED: "unsupported",
+  UNBRIDGED: "unsupported",
+  TIMEOUT: "timeout",
+});
+
+/** The kind a door's refusal code names; undefined for a code it does not name. */
+export function doorFailure(code: unknown): ServiceCallFailureKind | undefined {
+  return typeof code === "string" && Object.hasOwn(DOOR_FAILURES, code)
+    ? DOOR_FAILURES[code]
+    : undefined;
+}
+
 /** A host's failed-call payload as the kind the guest rejects with; any other payload broke on the way. */
 export function serviceCallFailure(payload: string): ServiceCallFailureKind {
   return payload === "refused" || payload === "unsupported" ? payload : "failed";

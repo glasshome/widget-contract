@@ -7,6 +7,7 @@ export type { CapabilityGrant, ServiceCallFailureKind, ServiceCallRpc } from "./
 export {
   capabilitiesSchema,
   capabilityGrantSchema,
+  doorFailure,
   ENTITY_ID_PATTERN,
   matchesCapability,
   matchesRead,
