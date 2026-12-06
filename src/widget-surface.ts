@@ -113,6 +113,12 @@ export const READABLE_CSS: {
     "--duration-morph",
     "--ease-morph",
     "--motion-play",
+    "--motion-ambient",
+    "--duration-state",
+    "--tone-info",
+    "--tone-success",
+    "--tone-warning",
+    "--tone-accent",
   ]),
   warn: Object.freeze(["--glass-"]),
 });

@@ -104,6 +104,12 @@ describe("cssReadVerdict", () => {
       "--duration-morph",
       "--ease-morph",
       "--motion-play",
+      "--motion-ambient",
+      "--duration-state",
+      "--tone-info",
+      "--tone-success",
+      "--tone-warning",
+      "--tone-accent",
     ]) {
       expect(cssReadVerdict(name)).toEqual({ kind: "read" });
     }
