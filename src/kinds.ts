@@ -1,4 +1,4 @@
-export const KINDS = [
+export const KINDS = Object.freeze([
   "alarm_control_panel",
   "binary_sensor",
   "button",
@@ -23,7 +23,7 @@ export const KINDS = [
   "valve",
   "water_heater",
   "weather",
-] as const;
+] as const);
 
 export type Kind = (typeof KINDS)[number];
 
@@ -33,12 +33,12 @@ export function isKind(word: string): word is Kind {
   return KIND_SET.has(word);
 }
 
-export const KIND_ALIASES: Readonly<Record<string, Kind>> = {
+export const KIND_ALIASES: Readonly<Record<string, Kind>> = Object.freeze({
   input_boolean: "switch",
   script: "scene",
-};
+});
 
-export const CONDITIONS = [
+export const CONDITIONS = Object.freeze([
   "clear-night",
   "cloudy",
   "exceptional",
@@ -54,17 +54,17 @@ export const CONDITIONS = [
   "sunny",
   "windy",
   "windy-variant",
-] as const;
+] as const);
 
 export type Condition = (typeof CONDITIONS)[number];
 
-export const REACH = ["online", "asleep", "offline"] as const;
+export const REACH = Object.freeze(["online", "asleep", "offline"] as const);
 
 export type Reach = (typeof REACH)[number];
 
 const ON_OFF = ["on", "off"] as const;
 
-export const STATE_WORDS = {
+export const STATE_WORDS = Object.freeze({
   alarm_control_panel: [
     "disarmed",
     "armed_home",
@@ -98,15 +98,19 @@ export const STATE_WORDS = {
   switch: ON_OFF,
   vacuum: ["cleaning", "docked", "idle", "paused", "returning", "error"],
   valve: ["open", "closed", "opening", "closing"],
-  water_heater: ["off", "eco", "electric", "gas", "heat_pump", "high_demand", "performance"],
+  water_heater: null,
   weather: CONDITIONS,
-} as const satisfies { readonly [K in Kind]: readonly string[] | null };
+} as const satisfies { readonly [K in Kind]: readonly string[] | null });
 
 export type StateOf<K extends Kind> = (typeof STATE_WORDS)[K] extends readonly (infer W)[]
   ? W
   : string;
 
-export const ON_MEANING: { readonly [K in Kind]?: readonly StateOf<K>[] } = {
+type OnMeaningRow<K extends Kind> =
+  | readonly StateOf<K>[]
+  | { readonly except: readonly StateOf<K>[] };
+
+export const ON_MEANING: { readonly [K in Kind]?: OnMeaningRow<K> } = Object.freeze({
   alarm_control_panel: [
     "armed_home",
     "armed_away",
@@ -132,8 +136,8 @@ export const ON_MEANING: { readonly [K in Kind]?: readonly StateOf<K>[] } = {
   switch: ["on"],
   vacuum: ["cleaning", "returning"],
   valve: ["open", "opening", "closing"],
-  water_heater: ["eco", "electric", "gas", "heat_pump", "high_demand", "performance"],
-};
+  water_heater: { except: ["off"] },
+});
 
 const SENSOR_CLASSES = [
   "date",
@@ -198,7 +202,7 @@ const SENSOR_CLASSES = [
   "wind_speed",
 ] as const;
 
-export const DEVICE_CLASSES = {
+export const DEVICE_CLASSES = Object.freeze({
   binary_sensor: [
     "battery",
     "battery_charging",
@@ -248,7 +252,7 @@ export const DEVICE_CLASSES = {
   sensor: SENSOR_CLASSES,
   switch: ["outlet", "switch"],
   valve: ["water", "gas"],
-} as const satisfies { readonly [K in Kind]?: readonly string[] };
+} as const satisfies { readonly [K in Kind]?: readonly string[] });
 
 export type DeviceClassOf<K extends Kind> = K extends keyof typeof DEVICE_CLASSES
   ? (typeof DEVICE_CLASSES)[K][number]
@@ -276,7 +280,7 @@ interface CommandRow {
 const LEVEL = ["light", "fan"] as const;
 const COVERED = ["cover", "valve"] as const;
 
-export const COMMANDS = {
+export const COMMANDS = Object.freeze({
   power: {
     kinds: [
       "light",
@@ -288,7 +292,6 @@ export const COMMANDS = {
       "media_player",
       "climate",
       "water_heater",
-      "vacuum",
     ],
     value: "boolean",
     tolerance: 0,
@@ -336,7 +339,7 @@ export const COMMANDS = {
   arm: { kinds: ["alarm_control_panel"], value: "arm", tolerance: null },
   option: { kinds: ["select"], value: "string", tolerance: 0 },
   press: { kinds: ["button", "scene"], value: "none", tolerance: null },
-} as const satisfies Record<string, CommandRow>;
+} as const satisfies Record<string, CommandRow>);
 
 export type Command = keyof typeof COMMANDS;
 
@@ -346,9 +349,13 @@ export type CommandOf<K extends Kind> = {
   [C in Command]: K extends KindsOf<C> ? C : never;
 }[Command];
 
-export type ValueOf<C extends Command> = ValueTypes[(typeof COMMANDS)[C]["value"]];
+export type ValueOf<C extends Command> = (typeof COMMANDS)[C] extends {
+  readonly options: readonly (infer O)[];
+}
+  ? O
+  : ValueTypes[(typeof COMMANDS)[C]["value"]];
 
-export const RANGED: readonly Command[] = [
+export const RANGED: readonly Command[] = Object.freeze([
   "level",
   "position",
   "tilt",
@@ -357,4 +364,4 @@ export const RANGED: readonly Command[] = [
   "setpoint",
   "value",
   "colorTemp",
-];
+] as const);

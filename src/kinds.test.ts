@@ -59,7 +59,8 @@ describe("kinds", () => {
 
   test("a lock takes locked, never power", () => {
     expect(COMMANDS.locked.kinds).toEqual(["lock"]);
-    expect(COMMANDS.power.kinds).not.toContain("lock" as never);
+    expect(COMMANDS.power.kinds as readonly string[]).not.toContain("lock");
+    expect(COMMANDS.power.kinds as readonly string[]).not.toContain("vacuum");
     expect(ON_MEANING.lock).toEqual(["locked"]);
   });
 
@@ -98,11 +99,21 @@ describe("kinds", () => {
     expect(STATE_WORDS.weather).toBe(CONDITIONS);
   });
 
-  test("every on-meaning state is a state of its kind", () => {
-    for (const [kind, states] of Object.entries(ON_MEANING)) {
+  test("every on-meaning state is a state of its kind, and free-text kinds read on unless listed", () => {
+    for (const [kind, row] of Object.entries(ON_MEANING)) {
       const words = STATE_WORDS[kind as keyof typeof STATE_WORDS] as readonly string[] | null;
-      for (const s of states) expect(words).toContain(s);
+      const listed = Array.isArray(row) ? row : (row as { except: readonly string[] }).except;
+      if (words) for (const s of listed) expect(words).toContain(s);
+      else expect(Array.isArray(row)).toBe(false);
     }
+    expect(STATE_WORDS.water_heater).toBeNull();
+    expect(ON_MEANING.water_heater).toEqual({ except: ["off"] });
+  });
+
+  test("a vacuum has no power word, and the tables are frozen", () => {
+    expect(Object.isFrozen(KIND_ALIASES)).toBe(true);
+    expect(Object.isFrozen(COMMANDS)).toBe(true);
+    expect(Object.isFrozen(KINDS)).toBe(true);
   });
 
   test("device classes hold the nine kinds Home Assistant gives them", () => {
@@ -118,6 +129,6 @@ describe("kinds", () => {
       "valve",
     ]);
     expect(DEVICE_CLASSES.sensor).toContain("timestamp");
-    expect(DEVICE_CLASSES.number).not.toContain("timestamp" as never);
+    expect(DEVICE_CLASSES.number as readonly string[]).not.toContain("timestamp");
   });
 });

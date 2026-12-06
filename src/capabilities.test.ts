@@ -485,21 +485,37 @@ describe("command words and helper kinds (R-42, R-53, R-73)", () => {
     ).toBe(false);
   });
 
-  test("a scene grant reaches scripts, a switch grant reaches input booleans", () => {
+  test("an alias is admitted only when the grant lists the exact id", () => {
+    const sceneCall = { domain: "scene", service: "press", entityIds: ["script.night"] };
+    expect(matchesCapability([{ domain: "scene", access: "control" }], sceneCall)).toBe(false);
     expect(
-      matchesCapability([{ domain: "scene", access: "control" }], {
-        domain: "scene",
-        service: "press",
-        entityIds: ["script.night"],
-      }),
+      matchesCapability(
+        [{ domain: "scene", access: "control", entities: ["script.night"] }],
+        sceneCall,
+      ),
     ).toBe(true);
-    expect(matchesRead([{ domain: "switch", access: "read" }], "input_boolean.guest")).toBe(true);
+    expect(matchesRead([{ domain: "scene", access: "read" }], "script.night")).toBe(false);
     expect(
-      matchesCapability([{ domain: "switch", access: "control" }], {
-        domain: "switch",
-        service: "power",
-        entityIds: ["input_boolean.guest"],
-      }),
+      matchesRead(
+        [{ domain: "scene", access: "read", entities: ["script.night"] }],
+        "script.night",
+      ),
+    ).toBe(true);
+    expect(
+      matchesRead([{ domain: "scene", access: "read", entities: ["script.*"] }], "script.night"),
+    ).toBe(false);
+  });
+
+  test("a domain-wide switch grant reaches switches and no input booleans", () => {
+    expect(matchesRead([{ domain: "switch", access: "read" }], "switch.kettle")).toBe(true);
+    expect(matchesRead([{ domain: "switch", access: "read" }], "input_boolean.guest")).toBe(false);
+    const call = { domain: "switch", service: "power", entityIds: ["input_boolean.guest"] };
+    expect(matchesCapability([{ domain: "switch", access: "control" }], call)).toBe(false);
+    expect(
+      matchesCapability(
+        [{ domain: "switch", access: "control", entities: ["input_boolean.guest"] }],
+        call,
+      ),
     ).toBe(true);
   });
 

@@ -69,15 +69,18 @@ function entityPrefix(entityId: string): string | undefined {
   return ENTITY_ID_PATTERN.exec(entityId)?.groups?.prefix;
 }
 
-function prefixReachesDomain(prefix: string, domain: string): boolean {
-  if (prefix === domain) return true;
-  return Object.hasOwn(KIND_ALIASES, prefix) && KIND_ALIASES[prefix] === domain;
+// An alias reaches a grant only by exact id: a domain-wide grant never widens to every helper or script.
+function isAliasOf(prefix: string, domain: string): boolean {
+  return (
+    prefix !== domain && Object.hasOwn(KIND_ALIASES, prefix) && KIND_ALIASES[prefix] === domain
+  );
 }
 
 function grantAllowsEntity(grant: CapabilityGrant, entityId: string): boolean {
   const prefix = entityPrefix(entityId);
   if (prefix === undefined) return false;
-  if (!grant.entities) return prefixReachesDomain(prefix, grant.domain);
+  if (isAliasOf(prefix, grant.domain)) return grant.entities?.includes(entityId) ?? false;
+  if (!grant.entities) return prefix === grant.domain;
   return grant.entities.some((pattern) => globToRegex(pattern).test(entityId));
 }
 
@@ -142,6 +145,8 @@ export function matchesRead(caps: readonly CapabilityGrant[], entityId: string):
   const prefix = entityPrefix(entityId);
   if (prefix === undefined) return false;
   return caps.some(
-    (grant) => prefixReachesDomain(prefix, grant.domain) && grantAllowsEntity(grant, entityId),
+    (grant) =>
+      (prefix === grant.domain || isAliasOf(prefix, grant.domain)) &&
+      grantAllowsEntity(grant, entityId),
   );
 }
