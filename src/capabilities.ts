@@ -77,9 +77,17 @@ export function doorFailure(code: unknown): ServiceCallFailureKind | undefined {
     : undefined;
 }
 
-/** A host's failed-call payload as the kind the guest rejects with; any other payload broke on the way. */
-export function serviceCallFailure(payload: string): ServiceCallFailureKind {
-  return payload === "refused" || payload === "unsupported" ? payload : "failed";
+// The kinds a host's answer carries through to the widget; any other answer broke on the way.
+const PASSED_FAILURES: ReadonlySet<string> = new Set([
+  "refused",
+  "unsupported",
+  "timeout",
+  "declined",
+]);
+
+/** A host's failed-call payload or a failure's kind, as the kind the widget hears; anything else is a failure. */
+export function serviceCallFailure(payload: unknown): ServiceCallFailureKind {
+  return typeof payload === "string" && PASSED_FAILURES.has(payload) ? payload : "failed";
 }
 
 function globToRegex(pattern: string): RegExp {

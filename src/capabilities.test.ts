@@ -468,11 +468,14 @@ describe("doorFailure", () => {
 });
 
 describe("serviceCallFailure", () => {
-  test("the host payload refused is a refusal, any other payload a failure", () => {
+  test("a payload naming a passed kind is that kind, any other payload a failure", () => {
     expect(serviceCallFailure("refused")).toBe("refused");
     expect(serviceCallFailure("unsupported")).toBe("unsupported");
     expect(serviceCallFailure("Service light.nope not found")).toBe("failed");
     expect(serviceCallFailure("")).toBe("failed");
+    expect(serviceCallFailure("timeout")).toBe("timeout");
+    expect(serviceCallFailure("declined")).toBe("declined");
+    expect(serviceCallFailure(undefined)).toBe("failed");
   });
 
   test("timeout and declined are kinds of the open union", () => {
