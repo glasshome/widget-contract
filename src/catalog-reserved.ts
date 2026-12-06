@@ -1,5 +1,6 @@
 import { collect, type ManifestWords, MAX_TEXT_CHARS } from "./internal/catalog-walk";
 import { compileMessage, parseCatalog } from "./i18n";
+import { WIDGET_FIELD_LIMITS } from "./manifest";
 import { nameRefusal } from "./name-refusal";
 
 export type ReservedRefusal = {
@@ -15,7 +16,7 @@ export type ReservedRefusal = {
     | (string & {});
 };
 
-const MAX_NAME_CHARS = 100;
+const MAX_NAME_CHARS = WIDGET_FIELD_LIMITS.displayName;
 
 /** The text the catalog grammar holds for `value` as plain words under `key`; undefined when it cannot. */
 function carried(key: string, value: string): string | undefined {

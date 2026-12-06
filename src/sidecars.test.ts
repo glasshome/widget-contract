@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PublishBodySchema } from "./manifest";
-import { SIDECAR_LIMITS, sidecarPathRefusal } from "./sidecars";
+import { BUNDLE_PATHS, SIDECAR_LIMITS, sidecarPathRefusal } from "./sidecars";
 
 describe("sidecarPathRefusal", () => {
   test("an image under files/ and a shipped locale pass", () => {
@@ -70,4 +70,9 @@ describe("publish fields", () => {
         .success,
     ).toBe(false);
   });
+});
+
+test("the bundle paths are the two files every version ships", () => {
+  expect(BUNDLE_PATHS).toEqual(["index.js", "index.css"]);
+  for (const path of BUNDLE_PATHS) expect(sidecarPathRefusal(path)).toEqual({ kind: "reserved" });
 });

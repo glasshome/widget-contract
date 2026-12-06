@@ -6,6 +6,7 @@ import {
   PublishRequestSchema,
   publishManifestSchema,
   WIDGET_FIELD_LIMITS,
+  WIDGET_SCOPE_PATTERN,
   widgetManifestSchema,
 } from "./manifest";
 
@@ -321,4 +322,9 @@ describe("publish request bump and files", () => {
     expect(PublishBodySchema.safeParse(confirm).success).toBe(true);
     expect(PublishBodySchema.safeParse({ action: "confirm", versionId: "v" }).success).toBe(false);
   });
+});
+
+test("the scope pattern is the contract's one scope grammar", () => {
+  expect(WIDGET_SCOPE_PATTERN.test("glasshome")).toBe(true);
+  expect(WIDGET_SCOPE_PATTERN.test("-x")).toBe(false);
 });

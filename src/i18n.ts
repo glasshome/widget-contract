@@ -9,16 +9,12 @@ import {
   succeed,
 } from "./internal/icu";
 import type { CompiledMessage, MessagePart } from "./i18n-format";
+import { CATALOG_LIMITS } from "./internal/catalog-limits";
 import { nameRefusal } from "./name-refusal";
 
 export type { Result };
 
-export const CATALOG_LIMITS = {
-  keys: 2000,
-  keyChars: 128,
-  valueChars: 2000,
-  fileBytes: 262144,
-} as const;
+export { CATALOG_LIMITS };
 
 /** A source this short or shorter is exempt from the translation length ratio. */
 export const RATIO_FREE_CHARS = 8;

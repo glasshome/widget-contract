@@ -1,3 +1,4 @@
+import { CATALOG_LIMITS } from "./catalog-limits";
 export type JsonSchema = Record<string, unknown>;
 
 /** What reserving and localizing read of a manifest; the contract's, the SDK's and the CLI's manifest types all fit. */
@@ -8,7 +9,7 @@ export interface ManifestWords {
   examples?: unknown;
 }
 
-export const MAX_TEXT_CHARS = 2000;
+export const MAX_TEXT_CHARS = CATALOG_LIMITS.valueChars;
 
 const PLAIN_SEGMENT = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";

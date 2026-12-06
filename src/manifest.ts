@@ -156,7 +156,7 @@ export const publishManifestSchema = z
     }
   });
 
-const SCOPE_REGEX = /^[a-z0-9][a-z0-9-]*$/;
+export const WIDGET_SCOPE_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 /** A published widget's name and version become storage keys and CDN paths. */
 export const WIDGET_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -222,7 +222,7 @@ function publishFilesIssues(files: readonly PublishFile[], ctx: z.RefinementCtx)
 export const PublishRequestSchema = z
   .strictObject({
     action: z.literal("request"),
-    scope: z.string().regex(SCOPE_REGEX, "Must be lowercase alphanumeric with hyphens"),
+    scope: z.string().regex(WIDGET_SCOPE_PATTERN, "Must be lowercase alphanumeric with hyphens"),
     name: z
       .string()
       .regex(WIDGET_NAME_PATTERN, "Must be lowercase alphanumeric with hyphens, up to 64"),

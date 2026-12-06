@@ -20,6 +20,7 @@ export {
   publishManifestSchema,
   WIDGET_FIELD_LIMITS,
   WIDGET_NAME_PATTERN,
+  WIDGET_SCOPE_PATTERN,
   widgetManifestSchema,
   widgetVersionSchema,
 } from "./manifest";

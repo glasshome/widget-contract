@@ -14,9 +14,11 @@ export const SIDECAR_LIMITS = {
   machineCatalogs: LOCALES.length - 1,
 } as const;
 
+export const BUNDLE_PATHS = ["index.js", "index.css"] as const;
+
 export const PUBLISH_LIMITS = { bundleBytes: 2_097_152, stylesheetBytes: 1_048_576 } as const;
 
-const RESERVED = new Set(["index.js", "index.css"]);
+const RESERVED = new Set<string>(BUNDLE_PATHS);
 
 export function sidecarPathRefusal(
   path: string,
