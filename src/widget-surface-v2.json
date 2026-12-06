@@ -141,7 +141,8 @@
       "unregisterDelegatedRoot",
       "untrack"
     ],
-    "@glasshome/widget-sdk": "entry"
+    "@glasshome/widget-sdk": "entry",
+    "@glasshome/widget-sdk/hass": "entry"
   },
   "withheld": {
     "solid-js": {

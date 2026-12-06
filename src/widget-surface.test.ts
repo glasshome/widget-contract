@@ -39,8 +39,14 @@ describe("surfaceViolations", () => {
 });
 
 describe("served modules per SDK major", () => {
-  test("SDK 2 serves three modules", () => {
-    expect(BY_MAJOR[2]).toEqual(["solid-js", "@solidjs/web", "@glasshome/widget-sdk"]);
+  test("SDK 2 serves four modules, Home Assistant's lane among them", () => {
+    expect(BY_MAJOR[2]).toEqual([
+      "solid-js",
+      "@solidjs/web",
+      "@glasshome/widget-sdk",
+      "@glasshome/widget-sdk/hass",
+    ]);
+    expect(isHostProvidedModule("@glasshome/widget-sdk/hass", 1)).toBe(false);
   });
 
   test("SDK 1 keeps its frozen list", () => {

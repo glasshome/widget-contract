@@ -18,7 +18,7 @@ export const BY_MAJOR: Readonly<Record<SdkMajor, readonly string[]>> = {
     "@glasshome/sync-layer/solid",
     "@glasshome/sync-layer",
   ],
-  2: ["solid-js", "@solidjs/web", "@glasshome/widget-sdk"],
+  2: ["solid-js", "@solidjs/web", "@glasshome/widget-sdk", "@glasshome/widget-sdk/hass"],
 };
 
 /** True when the host serves `id` to widgets built for SDK `major`, so that build leaves it external. */
