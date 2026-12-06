@@ -53,11 +53,6 @@
       "what": "`BY_MAJOR[2]` lists `iconify-icon`, `@glasshome/ui/solid` and `@glasshome/sync-layer*`, which the surface says 2.0 removes"
     },
     {
-      "id": "L-C-030",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "`configSchema?: ZodType` on the definition"
-    },
-    {
       "id": "L-C-042",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "`migrate config` turns raw zod into `defineConfig`"
