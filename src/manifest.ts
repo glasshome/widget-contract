@@ -154,6 +154,18 @@ export const publishManifestSchema = z
         message: `Must serialize to at most ${WIDGET_FIELD_LIMITS.manifestBytes} bytes`,
       });
     }
+    const { minSize, maxSize, defaultSize } = manifest;
+    const within = (size: z.infer<typeof GridSizeSchema>, low: typeof size, high: typeof size) =>
+      size.w >= low.w && size.h >= low.h && size.w <= high.w && size.h <= high.h;
+    if (!within(minSize, minSize, maxSize)) {
+      ctx.addIssue({ code: "custom", path: ["minSize"], message: "Must be within maxSize" });
+    } else if (defaultSize && !within(defaultSize, minSize, maxSize)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["defaultSize"],
+        message: "Must be within minSize and maxSize",
+      });
+    }
   });
 
 export const WIDGET_SCOPE_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
