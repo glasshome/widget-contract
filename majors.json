@@ -33,11 +33,6 @@
       "what": "widget-contract hygiene"
     },
     {
-      "id": "D-9",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "Pins"
-    },
-    {
       "id": "L-C-022",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "raw `z` stays as the \"advanced escape hatch\", and the lint steers authors to it"
