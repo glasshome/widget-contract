@@ -116,6 +116,7 @@
     "lint": "oxlint --type-aware . && oxfmt --check . && tsc --noEmit",
     "test": "bun test --isolate src && TZ=UTC vitest run tests",
     "test:vitest": "vitest run tests",
+    "check:api": "bun scripts/api-baseline.ts check",
     "check:dead": "fallow dead-code --fail-on-issues"
   },
   "dependencies": {
@@ -128,6 +129,7 @@
     "@types/bun": "^1.2.0",
     "@types/semver": "^7.7.0",
     "fallow": "3.17.0",
+    "oxc-parser": "0.146.0",
     "oxfmt": "0.65.0",
     "oxlint": "1.81.0",
     "oxlint-tsgolint": "7.0.2001",

@@ -19,6 +19,7 @@ jobs:
           node-version: "24"
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - run: bun run check:api
       - run: bun run lint
       - run: bun run test
       - run: bun run check:dead
