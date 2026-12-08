@@ -122,3 +122,47 @@ describe("cssReadVerdict", () => {
     expect(READABLE_CSS.names.filter((n) => n.startsWith("--material-"))).toHaveLength(12);
   });
 });
+
+describe("the Solid names served at the cut", () => {
+  const served = (m: string) => WIDGET_SURFACE_V2.modules[m] as string[];
+  const withheld = (m: string) => WIDGET_SURFACE_V2.withheld[m]?.["unused-at-cut"] ?? [];
+
+  test("undecided Solid 2 APIs are withheld at the cut", () => {
+    for (const name of [
+      "until",
+      "createTrackedEffect",
+      "deep",
+      "createOptimisticStore",
+      "createOptimistic",
+      "affects",
+      "markRaw",
+    ])
+      expect(withheld("solid-js")).toContain(name);
+  });
+
+  test("every upgrade target and compiler helper stays served", () => {
+    for (const name of [
+      "omit",
+      "merge",
+      "onSettled",
+      "Errored",
+      "Loading",
+      "Reveal",
+      "isPending",
+      "createProjection",
+      "snapshot",
+      "For",
+    ])
+      expect(served("solid-js")).toContain(name);
+    for (const name of [
+      "createComponent",
+      "template",
+      "insert",
+      "claimElement",
+      "applyRef",
+      "dynamic",
+      "Portal",
+    ])
+      expect(served("@solidjs/web")).toContain(name);
+  });
+});
