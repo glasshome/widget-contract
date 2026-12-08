@@ -3,7 +3,7 @@ import { DEMO_HOME_IDS } from "./demo-home";
 
 describe("DEMO_HOME_IDS", () => {
   test("holds the demo home ids", () => {
-    expect(DEMO_HOME_IDS).toHaveLength(355);
+    expect(DEMO_HOME_IDS).toHaveLength(356);
     expect(DEMO_HOME_IDS).toContain("light.bathroom");
   });
 

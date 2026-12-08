@@ -24,6 +24,7 @@ export const DEMO_HOME_IDS: readonly string[] = [
   "binary_sensor.patio_door",
   "binary_sensor.utility_leak",
   "binary_sensor.window_bedroom",
+  "button.test_doorbell_chime",
   "button.update_firmware",
   "camera.front_door_camera",
   "climate.bedroom_ac",
