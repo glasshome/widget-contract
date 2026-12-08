@@ -108,6 +108,7 @@ export const READABLE_CSS: {
     "--surface-wash",
     ...THEME_COLOURS,
     "--radius",
+    "--radius-sm",
     "--shadow",
     "--font-mono",
     "--duration-morph",
