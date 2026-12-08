@@ -3,11 +3,6 @@
   "package": "widget-contract",
   "open": [
     {
-      "id": "D-12",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "z re-export"
-    },
-    {
       "id": "D-29",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "Author manifest vs published manifest"
@@ -71,11 +66,6 @@
       "id": "L-W-049",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "\"2.0.0\" conflates SDK, CLI, contract; CLI gate flips belong to widget-cli 1.0"
-    },
-    {
-      "id": "L-W-092",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "SDK re-exports full z; zod mini is no drop-in; SDK 2.0 material"
     },
     {
       "id": "L-W-139",
