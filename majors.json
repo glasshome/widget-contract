@@ -8,11 +8,6 @@
       "what": "Author manifest vs published manifest"
     },
     {
-      "id": "D-33",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "CSS a widget reads"
-    },
-    {
       "id": "D-43",
       "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
       "what": "Publish wire takes bump"
@@ -46,16 +41,6 @@
       "id": "L-C-042",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "`migrate config` turns raw zod into `defineConfig`"
-    },
-    {
-      "id": "L-C-046",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "`--glass-*` are never read, `--_*` are private, retired `--material-*` go in SDK 2.0, and `--glass-*` reads \"stop working\""
-    },
-    {
-      "id": "L-C-047",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "readers of retired names move to `useMaterial().terms`"
     },
     {
       "id": "L-W-048",
