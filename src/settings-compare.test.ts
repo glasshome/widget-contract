@@ -50,6 +50,11 @@ test("an added choice and a new title are compatible", () => {
   expect(compareSettings(base, next)).toEqual({ kind: "compatible" });
 });
 
+test("a new check issue text is compatible", () => {
+  const next = patched(base, "lamp", { issues: { "needs-lamp": "Pick a lamp." } });
+  expect(compareSettings(base, next)).toEqual({ kind: "compatible" });
+});
+
 test("an entity field changing kind is breaking", () => {
   expect(compareSettings(base, withDomain(base, "entityIds", "switch"))).toEqual({
     kind: "breaking",

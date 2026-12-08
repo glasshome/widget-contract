@@ -13,6 +13,7 @@ export default defineConfig({
     "src/state-texts.ts",
     "src/sdk-floor.ts",
     "src/dash-releases.ts",
+    "src/demo-home.ts",
     "src/sdk-version.ts",
     "src/sidecars.ts",
     "src/state.ts",

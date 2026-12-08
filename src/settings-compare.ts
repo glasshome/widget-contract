@@ -21,7 +21,15 @@ export type SettingsChange =
   | { kind: "compatible" }
   | { kind: "breaking"; fields: readonly Finding[] };
 
-const COSMETIC = new Set(["title", "description", "labels", "icons", "addLabel", "labelField"]);
+const COSMETIC = new Set([
+  "title",
+  "description",
+  "labels",
+  "icons",
+  "addLabel",
+  "labelField",
+  "issues",
+]);
 
 const isRecord = (v: unknown): v is Json =>
   typeof v === "object" && v !== null && !Array.isArray(v);

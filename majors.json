@@ -3,19 +3,9 @@
   "package": "widget-contract",
   "open": [
     {
-      "id": "D-12",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "z re-export"
-    },
-    {
       "id": "D-29",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "Author manifest vs published manifest"
-    },
-    {
-      "id": "D-33",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "CSS a widget reads"
     },
     {
       "id": "D-43",
@@ -33,11 +23,6 @@
       "what": "widget-contract hygiene"
     },
     {
-      "id": "D-9",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "Pins"
-    },
-    {
       "id": "L-C-022",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "raw `z` stays as the \"advanced escape hatch\", and the lint steers authors to it"
@@ -53,34 +38,9 @@
       "what": "`BY_MAJOR[2]` lists `iconify-icon`, `@glasshome/ui/solid` and `@glasshome/sync-layer*`, which the surface says 2.0 removes"
     },
     {
-      "id": "L-C-030",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "`configSchema?: ZodType` on the definition"
-    },
-    {
       "id": "L-C-042",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "`migrate config` turns raw zod into `defineConfig`"
-    },
-    {
-      "id": "L-C-043",
-      "targets": ["widget-sdk@2.0.0", "widget-contract@1.0.0"],
-      "what": "scaffold ships `defineConfig`, the dialog bag, `setShowDialog`, `variant=\"classic-glass\"`, inline `sdkVersion`, `configSchema`"
-    },
-    {
-      "id": "L-C-044",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0", "widget-cli@1.0.0"],
-      "what": "scaffold takes `@solidjs/vite-plugin` with `^` and the SDK as `SDK_RANGE`"
-    },
-    {
-      "id": "L-C-046",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "`--glass-*` are never read, `--_*` are private, retired `--material-*` go in SDK 2.0, and `--glass-*` reads \"stop working\""
-    },
-    {
-      "id": "L-C-047",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "readers of retired names move to `useMaterial().terms`"
     },
     {
       "id": "L-W-048",
@@ -91,11 +51,6 @@
       "id": "L-W-049",
       "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
       "what": "\"2.0.0\" conflates SDK, CLI, contract; CLI gate flips belong to widget-cli 1.0"
-    },
-    {
-      "id": "L-W-092",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "SDK re-exports full z; zod mini is no drop-in; SDK 2.0 material"
     },
     {
       "id": "L-W-139",

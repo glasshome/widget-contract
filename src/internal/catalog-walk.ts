@@ -31,8 +31,10 @@ function base32(bytes: Uint8Array): string {
   return out;
 }
 
+const RESERVED_SEGMENTS = new Set(["issues"]);
+
 export function reservedSegment(raw: string): string {
-  if (PLAIN_SEGMENT.test(raw) && !raw.startsWith("x-")) return raw;
+  if (PLAIN_SEGMENT.test(raw) && !raw.startsWith("x-") && !RESERVED_SEGMENTS.has(raw)) return raw;
   return `x-${base32(new TextEncoder().encode(raw))}`;
 }
 
@@ -73,6 +75,20 @@ function pushPresets(node: Record<string, unknown>, prefix: string, out: Entry[]
   }
 }
 
+function pushIssues(node: Record<string, unknown>, prefix: string, out: Entry[]): void {
+  const issues = node["issues"];
+  if (!isRecord(issues)) return;
+  for (const [id, value] of Object.entries(issues)) {
+    if (typeof value === "string") {
+      out.push({
+        key: `${prefix}.issues.${reservedSegment(id)}`,
+        value,
+        set: (t) => void (issues[id] = t),
+      });
+    }
+  }
+}
+
 function walkNode(node: unknown, path: readonly string[], out: Entry[]): void {
   if (!isRecord(node)) return;
   const prefix = ["manifest", "config", ...path].join(".");
@@ -88,6 +104,7 @@ function walkNode(node: unknown, path: readonly string[], out: Entry[]): void {
   text("addLabel", "add-label");
   pushLabels(node, prefix, out);
   pushPresets(node, prefix, out);
+  pushIssues(node, prefix, out);
 
   const properties = node["properties"];
   if (isRecord(properties)) {

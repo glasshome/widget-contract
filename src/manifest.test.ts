@@ -90,6 +90,17 @@ describe("publishManifestSchema", () => {
     expect(publishManifestSchema.safeParse(stock).success).toBe(true);
   });
 
+  test("the write form refuses a minSize past maxSize and a defaultSize outside them", () => {
+    const issues = (manifest: unknown) => {
+      const parsed = publishManifestSchema.safeParse(manifest);
+      return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));
+    };
+    const sizes = { minSize: { w: 2, h: 2 }, maxSize: { w: 4, h: 4 }, defaultSize: { w: 3, h: 3 } };
+    expect(issues({ ...stock, ...sizes, minSize: { w: 5, h: 2 } })).toEqual(["minSize"]);
+    expect(issues({ ...stock, ...sizes, defaultSize: { w: 1, h: 3 } })).toEqual(["defaultSize"]);
+    expect(issues({ ...stock, ...sizes, defaultSize: { w: 4, h: 4 } })).toEqual([]);
+  });
+
   test("the write form refuses unknown keys", () => {
     expect(publishManifestSchema.safeParse({ ...stock, homepage: "https://x.y" }).success).toBe(
       false,
