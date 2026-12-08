@@ -120,9 +120,9 @@ describe("injectivity", () => {
 });
 
 describe("first-party manifests", () => {
-  const widgetsDir = join(import.meta.dir, "../../widgets/src");
+  const widgetsDir = join(import.meta.dir, "../../widgets/dist");
   const present = existsSync(widgetsDir);
-  // docs/work/2026-11-03-localization-1-6: skipped only where the widgets submodule is not checked out
+  // docs/work/2026-11-03-localization-1-6: skipped only where the widgets build is absent
   const run = present ? test : test.skip;
 
   run("every manifest walks without duplicate or over-long keys", () => {
