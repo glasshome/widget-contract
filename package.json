@@ -72,6 +72,11 @@
       "types": "./dist/state-texts.d.mts",
       "import": "./dist/state-texts.mjs"
     },
+    "./demo-home": {
+      "@glasshome/source": "./src/demo-home.ts",
+      "types": "./dist/demo-home.d.mts",
+      "import": "./dist/demo-home.mjs"
+    },
     "./dash-releases": {
       "@glasshome/source": "./src/dash-releases.ts",
       "types": "./dist/dash-releases.d.mts",
