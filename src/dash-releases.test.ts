@@ -79,3 +79,14 @@ describe("dashReleasesSchema", () => {
     );
   });
 });
+
+describe("dashRequirement with a prerelease SDK", () => {
+  test("a release candidate SDK runs the widgets built for its release", () => {
+    expect(
+      dashRequirement("^2.0.0", [row("1.6.0-rc.1", "rc", "2.0.0-rc.1")], {
+        version: "1.5.4",
+        stage: null,
+      }),
+    ).toEqual({ kind: "prerelease", version: "1.6.0-rc.1", stage: "rc" });
+  });
+});

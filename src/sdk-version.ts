@@ -14,3 +14,20 @@ export function buildSdkVersion(pkg: {
     return pkg.version;
   return `${major}.0.0`;
 }
+
+const RELEASE_RE = /^(\d+\.\d+\.\d+)-[0-9A-Za-z.-]+(?:\+[0-9A-Za-z.-]+)?$/;
+
+/** A prerelease SDK claims its release's API surface: 2.0.0-rc.1 stands for 2.0.0. */
+export function sdkRelease(version: string): string {
+  return RELEASE_RE.exec(version)?.[1] ?? version;
+}
+
+/** The export history with the build's exports also under its release, so a lookup by `sdkRelease(build)` finds them. */
+export function historyAtRelease(
+  history: Record<string, string[]>,
+  buildSdk: string,
+): Record<string, string[]> {
+  const release = sdkRelease(buildSdk);
+  const exports = history[release] ?? history[buildSdk];
+  return exports && release !== buildSdk ? { ...history, [release]: exports } : history;
+}

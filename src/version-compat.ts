@@ -1,4 +1,5 @@
 import { intersects, minVersion, parse, satisfies, validRange } from "semver";
+import { sdkRelease } from "./sdk-version";
 
 export type SdkBlockReason = "unparseable" | "major" | "too_old" | (string & {});
 
@@ -10,11 +11,10 @@ export type SdkCompatVerdict = { kind: "mount" } | { kind: "block"; reason: SdkB
 // generalizes the loader's INS-04 fix.
 function hostSatisfies(hostSdkVersion: string, widgetSdkRange: string): boolean {
   if (satisfies(hostSdkVersion, widgetSdkRange, { includePrerelease: true })) return true;
-  const host = parse(hostSdkVersion);
-  if (!host || host.prerelease.length === 0) return false;
-  return satisfies(`${host.major}.${host.minor}.${host.patch}`, widgetSdkRange, {
-    includePrerelease: true,
-  });
+  const release = sdkRelease(hostSdkVersion);
+  return (
+    release !== hostSdkVersion && satisfies(release, widgetSdkRange, { includePrerelease: true })
+  );
 }
 
 function blockReason(hostSdkVersion: string, widgetSdkRange: string): SdkBlockReason {
