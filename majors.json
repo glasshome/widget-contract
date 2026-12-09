@@ -3,84 +3,9 @@
   "package": "widget-contract",
   "open": [
     {
-      "id": "D-29",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "Author manifest vs published manifest"
-    },
-    {
-      "id": "D-43",
-      "targets": ["widget-contract@1.0.0", "widget-cli@1.0.0"],
-      "what": "Publish wire takes bump"
-    },
-    {
-      "id": "D-52",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "Published manifest closed, capped, extensions"
-    },
-    {
       "id": "D-56",
       "targets": ["widget-contract@1.0.0"],
       "what": "widget-contract hygiene"
-    },
-    {
-      "id": "L-C-022",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "raw `z` stays as the \"advanced escape hatch\", and the lint steers authors to it"
-    },
-    {
-      "id": "L-C-023",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "the deprecation lint only warns \"until the deprecated path is actually removed (v2)\""
-    },
-    {
-      "id": "L-C-024",
-      "targets": ["widget-contract@1.0.0"],
-      "what": "`BY_MAJOR[2]` lists `iconify-icon`, `@glasshome/ui/solid` and `@glasshome/sync-layer*`, which the surface says 2.0 removes"
-    },
-    {
-      "id": "L-C-042",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "`migrate config` turns raw zod into `defineConfig`"
-    },
-    {
-      "id": "L-W-048",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "Rename manifest schema to configSchema"
-    },
-    {
-      "id": "L-W-049",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "\"2.0.0\" conflates SDK, CLI, contract; CLI gate flips belong to widget-cli 1.0"
-    },
-    {
-      "id": "L-W-139",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "widget-contract and ui releases owed before next dash cut, all minor"
-    },
-    {
-      "id": "L-W-159",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "Released widget-cli lags hub name rules until a widget-contract release"
-    },
-    {
-      "id": "L-W-167",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "In the Worker a useWidgetState write returns provisional ok; page refusal rolls back one round trip later"
-    },
-    {
-      "id": "L-W-191",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0", "dash@1.6.0"],
-      "what": "Release wave widget-contract 1.0.0, sync-layer 1.0.0, ui 2.0.1, widget-sdk 2.0.0, widget-cli 1.0.0 via Release-As footers, in that order, pins bumped together"
-    },
-    {
-      "id": "L-W-203",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0"],
-      "what": "widget-sdk and widget-cli pins on widget-contract bumped in the wave"
-    },
-    {
-      "id": "L-W-224",
-      "targets": ["widget-contract@1.0.0", "widget-sdk@2.0.0", "dash@1.6.0"],
-      "what": "Regenerate ui and widget-cli bun.lock after widget-contract 0.10.0 publishes"
     }
   ]
 }
