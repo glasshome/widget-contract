@@ -1,6 +1,25 @@
 import { describe, expect, test } from "bun:test";
-import { bundleKey } from "./bundle-key";
-import { PublishRequestSchema, publishManifestSchema, widgetManifestSchema } from "./manifest";
+import rawStock from "./fixtures/weather-manifest.json";
+import { PUBLISH_LIMITS, SIDECAR_LIMITS } from "./sidecars";
+import {
+  PublishBodySchema,
+  PublishRequestSchema,
+  publishManifestSchema,
+  WIDGET_FIELD_LIMITS,
+  WIDGET_SCOPE_PATTERN,
+  widgetManifestSchema,
+} from "./manifest";
+
+const stock = rawStock as Record<string, unknown>;
+const nest = (levels: number): Record<string, unknown> => {
+  let value: Record<string, unknown> = {};
+  for (let i = 1; i < levels; i++) value = { a: value };
+  return value;
+};
+const keys = (count: number) =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, i]));
+const messages = (result: { error?: { issues: { message: string }[] } }) =>
+  result.error?.issues.map((i) => i.message) ?? [];
 
 const baseManifest = {
   name: "Clock",
@@ -14,9 +33,24 @@ describe("widgetManifestSchema", () => {
     expect(widgetManifestSchema.safeParse(baseManifest).success).toBe(true);
   });
 
-  test("passes through unknown keys", () => {
-    const result = widgetManifestSchema.parse({ ...baseManifest, futureField: 42 });
-    expect((result as Record<string, unknown>).futureField).toBe(42);
+  test("strips unknown keys", () => {
+    expect(widgetManifestSchema.parse({ ...stock, homepage: "https://x.y" })).not.toHaveProperty(
+      "homepage",
+    );
+  });
+
+  test("keeps every field the stock manifest carries", () => {
+    expect(widgetManifestSchema.parse(stock) as unknown).toEqual(stock);
+  });
+
+  test("an example published with only a label still reads", () => {
+    expect(widgetManifestSchema.safeParse({ ...stock, examples: [{ label: "a" }] }).success).toBe(
+      true,
+    );
+  });
+
+  test("a manifest past the write caps still reads", () => {
+    expect(widgetManifestSchema.safeParse({ ...stock, schema: nest(30) }).success).toBe(true);
   });
 
   test("declares defaultSize (previously only in the TS interface, hidden by passthrough)", () => {
@@ -30,15 +64,15 @@ describe("widgetManifestSchema", () => {
     ).toBe(false);
   });
 
-  test("accepts hub round-trip manifests with legacy tag field", () => {
-    const result = widgetManifestSchema.safeParse({
+  test("accepts a manifest carrying round-trip keys and drops them", () => {
+    const result = widgetManifestSchema.parse({
       ...baseManifest,
       tag: "glasshome-clock",
       version: "1.0.0",
       scope: "glasshome",
       permissions: [],
     });
-    expect(result.success).toBe(true);
+    expect(result).toEqual({ ...baseManifest, permissions: [] });
   });
 
   test("rejects malformed capabilities", () => {
@@ -52,6 +86,136 @@ describe("widgetManifestSchema", () => {
 });
 
 describe("publishManifestSchema", () => {
+  test("the stock manifest passes the write form", () => {
+    expect(publishManifestSchema.safeParse(stock).success).toBe(true);
+  });
+
+  test("the write form refuses a minSize past maxSize and a defaultSize outside them", () => {
+    const issues = (manifest: unknown) => {
+      const parsed = publishManifestSchema.safeParse(manifest);
+      return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));
+    };
+    const sizes = { minSize: { w: 2, h: 2 }, maxSize: { w: 4, h: 4 }, defaultSize: { w: 3, h: 3 } };
+    expect(issues({ ...stock, ...sizes, minSize: { w: 5, h: 2 } })).toEqual(["minSize"]);
+    expect(issues({ ...stock, ...sizes, defaultSize: { w: 1, h: 3 } })).toEqual(["defaultSize"]);
+    expect(issues({ ...stock, ...sizes, defaultSize: { w: 4, h: 4 } })).toEqual([]);
+  });
+
+  test("the write form refuses unknown keys", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, homepage: "https://x.y" }).success).toBe(
+      false,
+    );
+  });
+
+  test("the write form refuses the round-trip keys a legacy CLI wrote", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, version: "1.1.0" }).success).toBe(false);
+  });
+
+  test("the write form refuses a needs field (R-51)", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, needs: ["home-assistant"] }).success).toBe(
+      false,
+    );
+  });
+
+  test("schema deeper than 24 levels is refused", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, schema: nest(25) }).success).toBe(false);
+    expect(publishManifestSchema.safeParse({ ...stock, schema: nest(24) }).success).toBe(true);
+  });
+
+  test("defaultConfig past the byte cap is refused", () => {
+    const big = { text: "x".repeat(WIDGET_FIELD_LIMITS.jsonBytes) };
+    expect(publishManifestSchema.safeParse({ ...stock, defaultConfig: big }).success).toBe(false);
+  });
+
+  test("extensions past 16 keys are refused", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, extensions: keys(16) }).success).toBe(true);
+    expect(publishManifestSchema.safeParse({ ...stock, extensions: keys(17) }).success).toBe(false);
+  });
+
+  test("an extension key must be a lowercase word", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, extensions: { Bad: 1 } }).success).toBe(
+      false,
+    );
+  });
+
+  test("extensions past 4096 bytes are refused", () => {
+    const extensions = { note: "x".repeat(WIDGET_FIELD_LIMITS.extensionsBytes) };
+    expect(publishManifestSchema.safeParse({ ...stock, extensions }).success).toBe(false);
+  });
+
+  test("more than 20 examples are refused", () => {
+    const example = { label: "a", size: { w: 1, h: 1 }, config: {} };
+    const examples = Array.from({ length: 21 }, () => example);
+    expect(publishManifestSchema.safeParse({ ...stock, examples }).success).toBe(false);
+  });
+
+  test("more than 32 capabilities are refused", () => {
+    const capabilities = Array.from({ length: 33 }, () => ({ domain: "light", access: "read" }));
+    expect(publishManifestSchema.safeParse({ ...stock, capabilities }).success).toBe(false);
+  });
+
+  test("an icon past 256 characters is refused", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, icon: "i".repeat(257) }).success).toBe(
+      false,
+    );
+  });
+
+  test("a whole manifest past 262144 bytes is refused", () => {
+    const description = "x".repeat(WIDGET_FIELD_LIMITS.description);
+    const bulk = { text: "z".repeat(WIDGET_FIELD_LIMITS.jsonBytes - 100) };
+    const result = publishManifestSchema.safeParse({
+      ...stock,
+      description,
+      schema: bulk,
+      defaultConfig: bulk,
+    });
+    expect(result.success).toBe(false);
+    expect(messages(result)).toContain(
+      `Must serialize to at most ${WIDGET_FIELD_LIMITS.manifestBytes} bytes`,
+    );
+  });
+
+  test("text, list and label fields past their caps are refused", () => {
+    const refused = (patch: Record<string, unknown>) =>
+      publishManifestSchema.safeParse({ ...stock, ...patch }).success;
+    const label = (text: string) => [{ label: text, size: { w: 1, h: 1 }, config: {} }];
+    expect(refused({ description: "d".repeat(WIDGET_FIELD_LIMITS.description + 1) })).toBe(false);
+    expect(refused({ license: "l".repeat(WIDGET_FIELD_LIMITS.license + 1) })).toBe(false);
+    expect(refused({ permissions: Array.from({ length: 33 }, () => "network") })).toBe(false);
+    expect(refused({ permissions: ["p".repeat(WIDGET_FIELD_LIMITS.permissionChars + 1)] })).toBe(
+      false,
+    );
+    expect(refused({ examples: label("e".repeat(WIDGET_FIELD_LIMITS.exampleLabel + 1)) })).toBe(
+      false,
+    );
+    expect(refused({ examples: label("e".repeat(WIDGET_FIELD_LIMITS.exampleLabel)) })).toBe(true);
+  });
+
+  test("the write form needs size and config on an example", () => {
+    expect(publishManifestSchema.safeParse({ ...stock, examples: [{ label: "a" }] }).success).toBe(
+      false,
+    );
+  });
+
+  test("a missing grant answers capabilities_required", () => {
+    const result = publishManifestSchema.safeParse({
+      ...stock,
+      sdkVersion: "^2.0.0",
+      capabilities: undefined,
+    });
+    expect(result.success).toBe(false);
+    expect(messages(result)).toContain("capabilities_required");
+  });
+
+  test("a missing grant beside an unknown key still answers capabilities_required", () => {
+    const result = publishManifestSchema.safeParse({
+      ...stock,
+      homepage: "https://x.y",
+      capabilities: undefined,
+    });
+    expect(messages(result)).toContain("capabilities_required");
+  });
+
   test("1.x manifest without capabilities is rejected", () => {
     expect(publishManifestSchema.safeParse(baseManifest).success).toBe(false);
   });
@@ -69,40 +233,22 @@ describe("publishManifestSchema", () => {
   });
 });
 
-describe("bundleKey", () => {
-  test("matches the historical hub r2 layout", () => {
-    expect(bundleKey("glasshome", "clock", "1.0.0", "index.js")).toBe(
-      "@glasshome/clock/1.0.0/index.js",
-    );
-  });
-
-  test("css variant", () => {
-    expect(bundleKey("glasshome", "clock", "1.0.0", "index.css")).toBe(
-      "@glasshome/clock/1.0.0/index.css",
-    );
-  });
-});
-
 describe("publish request names and versions", () => {
   const request = {
     action: "request",
     scope: "glasshome",
     name: "binary-sensor",
     displayName: "Binary Sensor",
-    version: "1.2.0",
-    minSize: { w: 1, h: 1 },
-    maxSize: { w: 4, h: 4 },
-    sdkVersion: "^1.0.0",
-    bundleSize: 10,
-    sha256Hash: "abc",
-    manifestJson: "{}",
+    manifest: stock,
+    files: [{ path: "index.js", sha256: "a".repeat(64), bytes: 1000 }],
+    bump: "minor",
   };
   const accepts = (patch: Record<string, unknown>) =>
     PublishRequestSchema.safeParse({ ...request, ...patch }).success;
 
-  test("accepts a plain name and a semver version", () => {
+  test("accepts a plain name and a bump or a semver version", () => {
     expect(accepts({})).toBe(true);
-    expect(accepts({ version: "1.0.0-beta.1" })).toBe(true);
+    expect(accepts({ bump: undefined, version: "1.0.0-beta.1" })).toBe(true);
   });
 
   test("refuses names that could leave their path segment", () => {
@@ -113,16 +259,83 @@ describe("publish request names and versions", () => {
 
   test("refuses versions that are not strict semver", () => {
     for (const version of ["..", "../x", "v1.0.0", "1.0", "1.0.0/..", `1.0.0-${"a".repeat(64)}`]) {
-      expect(accepts({ version })).toBe(false);
+      expect(accepts({ bump: undefined, version })).toBe(false);
     }
   });
 });
 
-describe("bundleKey segments", () => {
-  test("refuses dot segments, separators and encodings", () => {
-    for (const bad of ["..", ".", "a/b", "a\\b", "%2e%2e", ""]) {
-      expect(() => bundleKey("glasshome", bad, "1.0.0", "index.js")).toThrow();
-      expect(() => bundleKey("glasshome", "clock", bad, "index.js")).toThrow();
-    }
+describe("publish request bump and files", () => {
+  const body = {
+    action: "request",
+    scope: "glasshome",
+    name: "weather",
+    displayName: "Weather",
+    manifest: stock,
+    files: [{ path: "index.js", sha256: "a".repeat(64), bytes: 1000 }],
+  };
+  const accepts = (patch: Record<string, unknown>) =>
+    PublishRequestSchema.safeParse({ ...body, ...patch }).success;
+  const js = (bytes: number) => ({ path: "index.js", sha256: "a".repeat(64), bytes });
+
+  test("carries exactly one of bump and version", () => {
+    expect(accepts({ bump: "minor" })).toBe(true);
+    expect(accepts({})).toBe(false);
+    expect(accepts({ bump: "minor", version: "1.0.0" })).toBe(false);
+    expect(accepts({ bump: "keep" })).toBe(false);
   });
+
+  test("lists exactly one index.js and at most one index.css", () => {
+    expect(accepts({ bump: "patch", files: [] })).toBe(false);
+    expect(accepts({ bump: "patch", files: [js(1), js(2)] })).toBe(false);
+    const css = { path: "index.css", sha256: "b".repeat(64), bytes: 10 };
+    expect(accepts({ bump: "patch", files: [js(1), css] })).toBe(true);
+    expect(accepts({ bump: "patch", files: [js(1), css, css] })).toBe(false);
+  });
+
+  test("caps the bundle, the stylesheet and the total", () => {
+    expect(accepts({ bump: "patch", files: [js(PUBLISH_LIMITS.bundleBytes)] })).toBe(true);
+    expect(accepts({ bump: "patch", files: [js(PUBLISH_LIMITS.bundleBytes + 1)] })).toBe(false);
+    const css = (bytes: number) => ({ path: "index.css", sha256: "b".repeat(64), bytes });
+    expect(
+      accepts({ bump: "patch", files: [js(1), css(PUBLISH_LIMITS.stylesheetBytes + 1)] }),
+    ).toBe(false);
+    const hero = (n: number) => ({
+      path: `files/h${n}.png`,
+      sha256: "c".repeat(64),
+      bytes: 2_000_000,
+    });
+    const many = [js(1), ...Array.from({ length: 6 }, (_, n) => hero(n))];
+    expect(accepts({ bump: "patch", files: many })).toBe(false);
+  });
+
+  test("refuses a path outside the file grammar and any unknown key", () => {
+    const stray = { path: "notes.txt", sha256: "c".repeat(64), bytes: 1 };
+    expect(accepts({ bump: "patch", files: [js(1), stray] })).toBe(false);
+    expect(accepts({ bump: "patch", bundleSize: 3 })).toBe(false);
+  });
+
+  test("the files list stops at the sidecar limit plus the two bundle files", () => {
+    const hero = (n: number) => ({ path: `files/h${n}.png`, sha256: "c".repeat(64), bytes: 1 });
+    const sidecars = (count: number) => Array.from({ length: count }, (_, n) => hero(n));
+    const atLimit = [js(1), ...sidecars(SIDECAR_LIMITS.files)];
+    expect(accepts({ bump: "patch", files: [...atLimit, { ...js(1), path: "index.css" }] })).toBe(
+      true,
+    );
+    const over = [...atLimit, { ...js(1), path: "index.css" }, hero(SIDECAR_LIMITS.files)];
+    expect(accepts({ bump: "patch", files: over })).toBe(false);
+    expect(
+      PublishBodySchema.safeParse({ action: "confirm", versionId: "v", files: over }).success,
+    ).toBe(false);
+  });
+
+  test("confirm carries the versionId and the files list", () => {
+    const confirm = { action: "confirm", versionId: "v", files: [js(1)] };
+    expect(PublishBodySchema.safeParse(confirm).success).toBe(true);
+    expect(PublishBodySchema.safeParse({ action: "confirm", versionId: "v" }).success).toBe(false);
+  });
+});
+
+test("the scope pattern is the contract's one scope grammar", () => {
+  expect(WIDGET_SCOPE_PATTERN.test("glasshome")).toBe(true);
+  expect(WIDGET_SCOPE_PATTERN.test("-x")).toBe(false);
 });

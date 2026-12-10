@@ -1,32 +1,58 @@
-export type { BundleFile } from "./bundle-key";
 export { bundleKey, isPlainSegment } from "./bundle-key";
-export type { CapabilityGrant, ServiceCallRpc } from "./capabilities";
+export type { HubErrorCode } from "./hub-errors";
+export { HUB_ERROR_CODES } from "./hub-errors";
+export type { BreakingReason, SettingsChange, SettingsSchema } from "./settings-compare";
+export { compareSettings } from "./settings-compare";
+export type { CapabilityGrant, ServiceCallFailureKind, ServiceCallRpc } from "./capabilities";
 export {
   capabilitiesSchema,
   capabilityGrantSchema,
-  describeCapability,
+  doorFailure,
+  ENTITY_ID_PATTERN,
   matchesCapability,
   matchesRead,
+  serviceCallFailure,
 } from "./capabilities";
-export type { SidecarFile, WidgetManifest } from "./manifest";
+export type {
+  Command,
+  CommandOf,
+  Condition,
+  DeviceClassOf,
+  Kind,
+  KindsOf,
+  Reach,
+  StateOf,
+  ValueOf,
+} from "./kinds";
+export {
+  COMMANDS,
+  CONDITIONS,
+  DEVICE_CLASSES,
+  isKind,
+  KIND_ALIASES,
+  KINDS,
+  ON_MEANING,
+  RANGED,
+  REACH,
+  STATE_WORDS,
+} from "./kinds";
+export type { PublishFile, WidgetManifest } from "./manifest";
 export {
   formatSchemaError,
   GridSizeSchema,
   PublishBodySchema,
   PublishConfirmSchema,
+  PublishFileSchema,
   PublishRequestSchema,
-  parseGridSize,
   publishManifestSchema,
-  serializeGridSize,
   WIDGET_FIELD_LIMITS,
   WIDGET_NAME_PATTERN,
+  WIDGET_SCOPE_PATTERN,
   widgetManifestSchema,
   widgetVersionSchema,
 } from "./manifest";
 export { nameRefusal } from "./name-refusal";
 export type { Locale } from "./sidecar-locale";
 export { isSidecarLocale, LOCALES } from "./sidecar-locale";
-export type { HostProvidedModule } from "./shared-modules";
-export { HOST_PROVIDED_MODULES, isHostProvidedModule } from "./shared-modules";
-export type { VersionCheckResult } from "./version-compat";
-export { checkSdkCompat, requiresCapabilities, satisfiesSdk } from "./version-compat";
+export type { SdkBlockReason, SdkCompatVerdict } from "./version-compat";
+export { checkSdkCompat, requiresCapabilities } from "./version-compat";

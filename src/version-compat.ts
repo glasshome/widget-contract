@@ -1,18 +1,9 @@
-import { intersects, parse, satisfies, validRange } from "semver";
+import { intersects, minVersion, parse, satisfies, validRange } from "semver";
+import { sdkRelease } from "./sdk-version";
 
-/**
- * SDK version compatibility, consolidated from the three prior
- * implementations (dash widget-loader, dash-server install assert, hub
- * compatSdk search filter). Pure: callers decide how to log/report.
- *
- * - "mount": fully compatible
- * - "warn-and-mount": minor mismatch or wildcard, mount with a warning
- * - "block": major mismatch or unparseable, hard block
- */
-export interface VersionCheckResult {
-  action: "mount" | "warn-and-mount" | "block";
-  message: string;
-}
+export type SdkBlockReason = "unparseable" | "major" | "too_old" | (string & {});
+
+export type SdkCompatVerdict = { kind: "mount" } | { kind: "block"; reason: SdkBlockReason };
 
 // A prerelease host (1.0.0-rc.1) sorts BELOW its release (1.0.0), so it fails
 // ranges like ^1.0.0 even with includePrerelease. A prerelease of X claims X's
@@ -20,72 +11,28 @@ export interface VersionCheckResult {
 // generalizes the loader's INS-04 fix.
 function hostSatisfies(hostSdkVersion: string, widgetSdkRange: string): boolean {
   if (satisfies(hostSdkVersion, widgetSdkRange, { includePrerelease: true })) return true;
-  const host = parse(hostSdkVersion);
-  if (!host || host.prerelease.length === 0) return false;
-  return satisfies(`${host.major}.${host.minor}.${host.patch}`, widgetSdkRange, {
-    includePrerelease: true,
-  });
+  const release = sdkRelease(hostSdkVersion);
+  return (
+    release !== hostSdkVersion && satisfies(release, widgetSdkRange, { includePrerelease: true })
+  );
 }
 
-export function checkSdkCompat(hostSdkVersion: string, widgetSdkRange: string): VersionCheckResult {
-  if (widgetSdkRange === "*") {
-    // "*" is warn-and-mount — authors should declare a real range. The CLI
-    // rejects "*" at publish time; already-installed widgets still mount.
-    return {
-      action: "warn-and-mount",
-      message: `Wildcard sdkVersion "*" — widget may break across host updates`,
-    };
-  }
-
-  try {
-    if (hostSatisfies(hostSdkVersion, widgetSdkRange)) {
-      return { action: "mount", message: `SDK ${hostSdkVersion} satisfies ${widgetSdkRange}` };
-    }
-  } catch {
-    // Invalid range — fall through to parse-based comparison
-  }
-
+function blockReason(hostSdkVersion: string, widgetSdkRange: string): SdkBlockReason {
   const host = parse(hostSdkVersion);
-  const widgetParsed = parse(widgetSdkRange.replace(/[\^~>=<]/g, ""));
-
-  if (!host || !widgetParsed) {
-    return {
-      action: "block",
-      message: `Cannot parse version: host=${hostSdkVersion}, widget=${widgetSdkRange}`,
-    };
-  }
-
-  if (host.major !== widgetParsed.major) {
-    return {
-      action: "block",
-      message: `Major version mismatch: host ${hostSdkVersion} vs widget requires ${widgetSdkRange}`,
-    };
-  }
-
-  // For 0.x semver, minor bumps are breaking — block if host minor differs
-  // from the widget requirement in either direction. Widget ^0.8.0 on host
-  // 0.9.0 is "SDK too old" for the widget's assumed API surface.
-  if (host.major === 0 && host.minor !== widgetParsed.minor) {
-    return {
-      action: "block",
-      message: `SDK too old: host ${hostSdkVersion} vs widget requires ${widgetSdkRange}`,
-    };
-  }
-
-  return {
-    action: "warn-and-mount",
-    message: `Minor version mismatch: host ${hostSdkVersion} vs widget requires ${widgetSdkRange}. Widget may have degraded functionality.`,
-  };
+  if (!host || validRange(widgetSdkRange) === null) return "unparseable";
+  const floor = minVersion(widgetSdkRange);
+  if (!floor) return "unparseable";
+  if (floor.major !== host.major) return "major";
+  if (host.major === 0 && floor.minor !== host.minor) return "major";
+  return "too_old";
 }
 
-/**
- * Boolean form for filtering (hub search, install-time assert).
- */
-export function satisfiesSdk(hostSdkVersion: string, widgetSdkRange: string): boolean {
+export function checkSdkCompat(hostSdkVersion: string, widgetSdkRange: string): SdkCompatVerdict {
   try {
-    return hostSatisfies(hostSdkVersion, widgetSdkRange);
+    if (hostSatisfies(hostSdkVersion, widgetSdkRange)) return { kind: "mount" };
+    return { kind: "block", reason: blockReason(hostSdkVersion, widgetSdkRange) };
   } catch {
-    return false;
+    return { kind: "block", reason: "unparseable" };
   }
 }
 

@@ -1,7 +1,7 @@
 import { valid } from "semver";
 import { z } from "zod";
 import { capabilitiesSchema } from "./capabilities";
-import { SIDECAR_LIMITS } from "./sidecars";
+import { PUBLISH_LIMITS, SIDECAR_LIMITS, sidecarPathRefusal } from "./sidecars";
 import { requiresCapabilities } from "./version-compat";
 
 /**
@@ -15,9 +15,59 @@ export const GridSizeSchema = z.object({
   h: z.number().int().min(1),
 });
 
-// Fields shared verbatim between the manifest and the publish request (the
-// publish request is a projection of hub DB columns, not a manifest
-// superset — manifest-only fields ride inside manifestJson).
+export const WIDGET_FIELD_LIMITS = {
+  displayName: 100,
+  description: 4000,
+  version: 64,
+  icon: 256,
+  license: 64,
+  permissions: 32,
+  permissionChars: 64,
+  capabilities: 32,
+  examples: 20,
+  exampleLabel: 100,
+  jsonBytes: 131_072,
+  jsonDepth: 24,
+  extensionKeys: 16,
+  extensionsBytes: 4_096,
+  manifestBytes: 262_144,
+} as const;
+
+const jsonBytes = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length;
+
+function jsonDepth(value: unknown): number {
+  if (value === null || typeof value !== "object") return 0;
+  let deepest = 0;
+  for (const child of Object.values(value)) deepest = Math.max(deepest, jsonDepth(child));
+  return deepest + 1;
+}
+
+function jsonWithin(bytes: number, depth: number) {
+  return (value: unknown, ctx: z.RefinementCtx) => {
+    if (jsonBytes(value) > bytes) {
+      ctx.addIssue({ code: "custom", message: `Must serialize to at most ${bytes} bytes` });
+    }
+    if (jsonDepth(value) > depth) {
+      ctx.addIssue({ code: "custom", message: `Must nest at most ${depth} levels` });
+    }
+  };
+}
+
+const EXTENSION_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+
+const exampleSchema = z.object({
+  label: z.string().optional(),
+  size: GridSizeSchema,
+  config: z.record(z.string(), z.unknown()),
+});
+
+const readExampleSchema = z.object({
+  label: z.string().optional(),
+  size: GridSizeSchema.optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
+});
+
 const widgetCoreShape = {
   name: z.string().min(1),
   description: z.string().optional(),
@@ -27,142 +77,190 @@ const widgetCoreShape = {
   sdkVersion: z.string().min(1),
 } as const;
 
-export const widgetManifestSchema = z
-  .object({
-    ...widgetCoreShape,
-    defaultSize: GridSizeSchema.optional(),
-    schema: z.record(z.string(), z.unknown()).optional(),
-    defaultConfig: z.record(z.string(), z.unknown()).optional(),
-    capabilities: capabilitiesSchema.optional(),
+const manifestShape = {
+  ...widgetCoreShape,
+  defaultSize: GridSizeSchema.optional(),
+  schema: z.record(z.string(), z.unknown()).optional(),
+  defaultConfig: z.record(z.string(), z.unknown()).optional(),
+  capabilities: capabilitiesSchema.optional(),
+  configVersion: z.number().int().min(1).optional(),
+  examples: z.array(readExampleSchema).optional(),
+  license: z.string().optional(),
+  permissions: z.array(z.string()).optional(),
+  extensions: z.record(z.string(), z.json()).optional(),
+} as const;
 
-    // Round-trip fields set by the Hub / widget browser when installing. These
-    // must validate so real manifests stringified from WidgetRegistryEntry
-    // pass through the canonical schema without being stripped.
-    tag: z.string().optional(),
-    version: z.string().optional(),
-    displayName: z.string().optional(),
-    scope: z.string().optional(),
-    author: z.string().optional(),
-    license: z.string().optional(),
-    homepage: z.string().url().optional(),
-    source: z.string().url().optional(),
-    permissions: z.array(z.string()).optional(),
-    isOfficial: z.boolean().optional(),
-    sha256Hash: z.string().optional(),
-    bundleUrl: z.string().optional(),
-    cssUrl: z.string().optional(),
-    _registry: z.enum(["hub", "local"]).optional(),
-    releaseNotes: z.string().optional(),
-  })
-  // Tolerate unknown keys so a new Hub-side optional field doesn't require
-  // an SDK bump to install. Required fields still fail.
-  .passthrough();
+/** Read form: every field the manifest carries; unknown keys are stripped, nothing is capped. */
+export const widgetManifestSchema = z.object(manifestShape);
 
 export type WidgetManifest = z.infer<typeof widgetManifestSchema>;
 
-/**
- * Publish-time strict variant: a manifest whose sdkVersion range only admits
- * SDK >= 1.0.0 must declare capabilities (possibly empty for widgets that
- * never touch Home Assistant — the declaration itself is what's required, so
- * consent has something honest to show).
- */
-export const publishManifestSchema = widgetManifestSchema.superRefine((manifest, ctx) => {
-  if (requiresCapabilities(manifest.sdkVersion) && manifest.capabilities === undefined) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["capabilities"],
-      message:
-        "Manifests targeting SDK >= 1.0.0 must declare capabilities (use [] for widgets that do not touch Home Assistant)",
-    });
-  }
-});
+const withinJson = z
+  .record(z.string(), z.json())
+  .superRefine(jsonWithin(WIDGET_FIELD_LIMITS.jsonBytes, WIDGET_FIELD_LIMITS.jsonDepth));
 
-const SCOPE_REGEX = /^[a-z0-9][a-z0-9-]*$/;
+const extensionsSchema = z
+  .record(z.string().regex(EXTENSION_KEY, "Must be a key like 'my_key'"), z.json())
+  .superRefine((extensions, ctx) => {
+    if (Object.keys(extensions).length > WIDGET_FIELD_LIMITS.extensionKeys) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Must have at most ${WIDGET_FIELD_LIMITS.extensionKeys} keys`,
+      });
+    }
+    if (jsonBytes(extensions) > WIDGET_FIELD_LIMITS.extensionsBytes) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Must serialize to at most ${WIDGET_FIELD_LIMITS.extensionsBytes} bytes`,
+      });
+    }
+  });
+
+/**
+ * Write form: closed (an unknown key is refused) and capped. A manifest whose
+ * sdkVersion range only admits SDK >= 1.0.0 must declare capabilities, possibly
+ * empty, so consent has something honest to show.
+ */
+export const publishManifestSchema = z
+  .strictObject({
+    ...manifestShape,
+    description: z.string().max(WIDGET_FIELD_LIMITS.description).optional(),
+    icon: z.string().max(WIDGET_FIELD_LIMITS.icon).optional(),
+    schema: withinJson.optional(),
+    defaultConfig: withinJson.optional(),
+    capabilities: capabilitiesSchema.max(WIDGET_FIELD_LIMITS.capabilities).optional(),
+    examples: z
+      .array(
+        exampleSchema.extend({
+          label: z.string().max(WIDGET_FIELD_LIMITS.exampleLabel).optional(),
+        }),
+      )
+      .max(WIDGET_FIELD_LIMITS.examples)
+      .optional(),
+    license: z.string().max(WIDGET_FIELD_LIMITS.license).optional(),
+    permissions: z
+      .array(z.string().max(WIDGET_FIELD_LIMITS.permissionChars))
+      .max(WIDGET_FIELD_LIMITS.permissions)
+      .optional(),
+    extensions: extensionsSchema.optional(),
+  })
+  .superRefine((manifest, ctx) => {
+    if (requiresCapabilities(manifest.sdkVersion) && manifest.capabilities === undefined) {
+      ctx.addIssue({ code: "custom", path: ["capabilities"], message: "capabilities_required" });
+    }
+    if (jsonBytes(manifest) > WIDGET_FIELD_LIMITS.manifestBytes) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Must serialize to at most ${WIDGET_FIELD_LIMITS.manifestBytes} bytes`,
+      });
+    }
+    const { minSize, maxSize, defaultSize } = manifest;
+    const within = (size: z.infer<typeof GridSizeSchema>, low: typeof size, high: typeof size) =>
+      size.w >= low.w && size.h >= low.h && size.w <= high.w && size.h <= high.h;
+    if (!within(minSize, minSize, maxSize)) {
+      ctx.addIssue({ code: "custom", path: ["minSize"], message: "Must be within maxSize" });
+    } else if (defaultSize && !within(defaultSize, minSize, maxSize)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["defaultSize"],
+        message: "Must be within minSize and maxSize",
+      });
+    }
+  });
+
+export const WIDGET_SCOPE_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 /** A published widget's name and version become storage keys and CDN paths. */
 export const WIDGET_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-export const WIDGET_FIELD_LIMITS = {
-  displayName: 100,
-  description: 4000,
-  version: 64,
-} as const;
 
 export const widgetVersionSchema = z
   .string()
   .max(WIDGET_FIELD_LIMITS.version)
   .refine((v) => valid(v) === v, "Must be a semver version like 1.2.0");
 
-const SidecarFileSchema = z.object({
+export const PublishFileSchema = z.strictObject({
   path: z.string().min(1).max(128),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   bytes: z.number().int().positive(),
 });
 
-export type SidecarFile = z.infer<typeof SidecarFileSchema>;
+export type PublishFile = z.infer<typeof PublishFileSchema>;
 
-export const PublishRequestSchema = z.object({
-  ...widgetCoreShape,
-  action: z.literal("request"),
-  scope: z.string().regex(SCOPE_REGEX, "Must be lowercase alphanumeric with hyphens"),
-  name: z
-    .string()
-    .regex(WIDGET_NAME_PATTERN, "Must be lowercase alphanumeric with hyphens, up to 64"),
-  displayName: z.string().min(1).max(WIDGET_FIELD_LIMITS.displayName),
-  description: z.string().max(WIDGET_FIELD_LIMITS.description).optional(),
-  version: widgetVersionSchema,
-  bundleSize: z.number().int().positive(),
-  sha256Hash: z.string().min(1),
-  cssSize: z.number().int().positive().optional(),
-  cssSha256Hash: z.string().min(1).optional(),
-  manifestJson: z.string().min(1),
-  files: z.array(SidecarFileSchema).max(SIDECAR_LIMITS.files).optional(),
-});
+const publishFiles = z.array(PublishFileSchema).max(SIDECAR_LIMITS.files + 2);
 
-export const PublishConfirmSchema = z.object({
+function publishFilesIssues(files: readonly PublishFile[], ctx: z.RefinementCtx): void {
+  const bundles = files.filter((file) => file.path === "index.js");
+  const sheets = files.filter((file) => file.path === "index.css");
+  if (bundles.length !== 1) {
+    ctx.addIssue({ code: "custom", path: ["files"], message: "Must list exactly one index.js" });
+  }
+  if (sheets.length > 1) {
+    ctx.addIssue({ code: "custom", path: ["files"], message: "Must list at most one index.css" });
+  }
+  if ((bundles[0]?.bytes ?? 0) > PUBLISH_LIMITS.bundleBytes) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `index.js must be at most ${PUBLISH_LIMITS.bundleBytes} bytes`,
+    });
+  }
+  if ((sheets[0]?.bytes ?? 0) > PUBLISH_LIMITS.stylesheetBytes) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `index.css must be at most ${PUBLISH_LIMITS.stylesheetBytes} bytes`,
+    });
+  }
+  if (files.reduce((sum, file) => sum + file.bytes, 0) > SIDECAR_LIMITS.versionBytes) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["files"],
+      message: `Files must total at most ${SIDECAR_LIMITS.versionBytes} bytes`,
+    });
+  }
+  for (const file of files) {
+    if (file.path === "index.js" || file.path === "index.css") continue;
+    const refusal = sidecarPathRefusal(file.path);
+    if (refusal) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["files"],
+        message: `${file.path}: ${refusal.kind}`,
+      });
+    }
+  }
+}
+
+export const PublishRequestSchema = z
+  .strictObject({
+    action: z.literal("request"),
+    scope: z.string().regex(WIDGET_SCOPE_PATTERN, "Must be lowercase alphanumeric with hyphens"),
+    name: z
+      .string()
+      .regex(WIDGET_NAME_PATTERN, "Must be lowercase alphanumeric with hyphens, up to 64"),
+    displayName: z.string().min(1).max(WIDGET_FIELD_LIMITS.displayName),
+    manifest: publishManifestSchema,
+    files: publishFiles,
+    bump: z.enum(["patch", "minor", "major"]).optional(),
+    version: widgetVersionSchema.optional(),
+  })
+  .superRefine((request, ctx) => {
+    if ((request.bump === undefined) === (request.version === undefined)) {
+      ctx.addIssue({ code: "custom", message: "Must carry exactly one of bump and version" });
+    }
+    publishFilesIssues(request.files, ctx);
+  });
+
+export const PublishConfirmSchema = z.strictObject({
   action: z.literal("confirm"),
   versionId: z.string().min(1),
-  files: z.array(SidecarFileSchema).max(SIDECAR_LIMITS.files).optional(),
+  files: publishFiles,
 });
 
 export const PublishBodySchema = z.discriminatedUnion("action", [
   PublishRequestSchema,
   PublishConfirmSchema,
 ]);
-
-/**
- * Serialize a GridSize to a JSON string for database storage.
- */
-export function serializeGridSize(size: z.infer<typeof GridSizeSchema>): string {
-  return JSON.stringify(size);
-}
-
-/**
- * Parse a GridSize from a database text column or API response.
- * Accepts a JSON string, an already-parsed object, or garbage.
- * Returns the fallback for any value that doesn't validate.
- */
-export function parseGridSize(
-  raw: unknown,
-  fallback: z.infer<typeof GridSizeSchema> = { w: 1, h: 1 },
-): z.infer<typeof GridSizeSchema> {
-  if (raw != null && typeof raw === "object") {
-    const result = GridSizeSchema.safeParse(raw);
-    if (result.success) return result.data;
-  }
-
-  if (typeof raw === "string") {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      const result = GridSizeSchema.safeParse(parsed);
-      if (result.success) return result.data;
-    } catch {
-      // not valid JSON — fall through
-    }
-  }
-
-  return fallback;
-}
 
 /**
  * Format a zod error into a single user-friendly string.

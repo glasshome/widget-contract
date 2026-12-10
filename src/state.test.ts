@@ -82,15 +82,15 @@ describe("widgetStateBytes", () => {
 describe("createMemoryWidgetState", () => {
   test("the memory store keeps accepted writes and refuses the rest", () => {
     const mem = createMemoryWidgetState({ a: "1" });
-    expect(mem.write("b", "2")).toBe("ok");
-    expect(mem.write("c", "x")).toBe("value");
+    expect(mem.write("b", "2")).toEqual({ kind: "ok" });
+    expect(mem.write("c", "x")).toEqual({ kind: "value" });
     expect(mem.snapshot()).toEqual({ a: "1", b: "2" });
   });
 
   test("null deletes, and a snapshot is a copy", () => {
     const mem = createMemoryWidgetState({ a: "1" });
     const before = mem.snapshot();
-    expect(mem.write("a", null)).toBe("ok");
+    expect(mem.write("a", null)).toEqual({ kind: "ok" });
     expect(mem.snapshot()).toEqual({});
     expect(before).toEqual({ a: "1" });
   });

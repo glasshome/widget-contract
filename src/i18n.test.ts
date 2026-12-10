@@ -3,12 +3,11 @@ import {
   CATALOG_LIMITS,
   KEY_PATTERN,
   compileMessage,
-  icuShape,
   parseCatalog,
-  sanitizeValue,
   validateTranslation,
   type Result,
 } from "./i18n";
+import { icuShape, sanitizeValue } from "./internal/icu";
 
 const rules = { banned: [/\btuile\b/i], maxRatio: 3 };
 const ok = <T>(r: Result<T, unknown>) => (r.ok ? r.value : undefined);

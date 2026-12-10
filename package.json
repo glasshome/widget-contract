@@ -1,7 +1,7 @@
 {
   "name": "@glasshome/widget-contract",
   "version": "0.10.0",
-  "description": "Shared widget contract for GlassHome: manifest schema, capability grammar and enforcement predicate, bundle paths, SDK version compatibility",
+  "description": "Shared widget contract for GlassHome: manifest schema, capability grammar and enforcement predicate, bundle paths",
   "keywords": [
     "capabilities",
     "glasshome",
@@ -31,6 +31,11 @@
       "@glasshome/source": "./src/index.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
+    },
+    "./capabilities": {
+      "@glasshome/source": "./src/capabilities.ts",
+      "types": "./dist/capabilities.d.mts",
+      "import": "./dist/capabilities.mjs"
     },
     "./clock": {
       "@glasshome/source": "./src/clock.ts",
@@ -67,10 +72,20 @@
       "types": "./dist/state-texts.d.mts",
       "import": "./dist/state-texts.mjs"
     },
+    "./demo-home": {
+      "@glasshome/source": "./src/demo-home.ts",
+      "types": "./dist/demo-home.d.mts",
+      "import": "./dist/demo-home.mjs"
+    },
     "./dash-releases": {
       "@glasshome/source": "./src/dash-releases.ts",
       "types": "./dist/dash-releases.d.mts",
       "import": "./dist/dash-releases.mjs"
+    },
+    "./sdk-version": {
+      "@glasshome/source": "./src/sdk-version.ts",
+      "types": "./dist/sdk-version.d.mts",
+      "import": "./dist/sdk-version.mjs"
     },
     "./sdk-floor": {
       "@glasshome/source": "./src/sdk-floor.ts",
@@ -86,6 +101,11 @@
       "@glasshome/source": "./src/state.ts",
       "types": "./dist/state.d.mts",
       "import": "./dist/state.mjs"
+    },
+    "./widget-surface": {
+      "@glasshome/source": "./src/widget-surface.ts",
+      "types": "./dist/widget-surface.d.mts",
+      "import": "./dist/widget-surface.mjs"
     }
   },
   "publishConfig": {
@@ -96,6 +116,7 @@
     "lint": "oxlint --type-aware . && oxfmt --check . && tsc --noEmit",
     "test": "bun test --isolate src && TZ=UTC vitest run tests",
     "test:vitest": "vitest run tests",
+    "check:api": "bun scripts/api-baseline.ts check",
     "check:dead": "fallow dead-code --fail-on-issues"
   },
   "dependencies": {
@@ -108,6 +129,7 @@
     "@types/bun": "^1.2.0",
     "@types/semver": "^7.7.0",
     "fallow": "3.17.0",
+    "oxc-parser": "0.146.0",
     "oxfmt": "0.65.0",
     "oxlint": "1.81.0",
     "oxlint-tsgolint": "7.0.2001",
@@ -116,6 +138,6 @@
     "vitest": "5.1.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.16"
   }
 }

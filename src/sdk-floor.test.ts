@@ -1,8 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { deriveFloor, exportNames, sdkImportsOf, uiImportsOf } from "./sdk-floor";
+import { deriveFloor, exportNames, sdkImportsOf } from "./sdk-floor";
+import { importsOf, uiImportsOf } from "./internal/module-imports";
+import { buildSdkVersion } from "./sdk-version";
 
 const minified = `import{Widget as a,useDaylight as b}from"@glasshome/widget-sdk";`;
 const spaced = `import { Badge as p, useDaylight as pe, useService as O } from "@glasshome/widget-sdk";`;
+
+describe("importsOf", () => {
+  test("reads the names imported from exactly the given module", () => {
+    const code = `import{insert as a}from"@solidjs/web";import{createSignal as b}from"solid-js";import{x}from"solid-js/store";`;
+    expect([...importsOf(code, "solid-js")]).toEqual(["createSignal"]);
+    expect([...importsOf(code, "@solidjs/web")]).toEqual(["insert"]);
+  });
+
+  test("a mention the lexer did not report as an import counts as every export", () => {
+    expect(importsOf(`const m="@solidjs/web";`, "@solidjs/web").has("*")).toBe(true);
+  });
+});
 
 describe("sdkImportsOf", () => {
   test("reads imported names, not local aliases, in minified and spaced output", () => {
@@ -190,25 +204,35 @@ describe("deriveFloor", () => {
   const importing = (names: string) => `import{${names}}from"@glasshome/widget-sdk";`;
 
   test("the floor is the lowest version exporting every imported name", () => {
-    expect(derive(importing("Widget as a"))).toEqual({ floor: "1.0.0", reason: "derived" });
+    expect(derive(importing("Widget as a"))).toEqual({
+      kind: "floor",
+      floor: "1.0.0",
+      reason: "derived",
+    });
     expect(derive(importing("Widget as a,useEntity as b"))).toEqual({
+      kind: "floor",
       floor: "1.5.0",
       reason: "derived",
     });
     expect(derive(importing("useWidgetDimensions as d"))).toEqual({
+      kind: "floor",
       floor: "1.9.0",
       reason: "derived",
     });
   });
 
   test("a name the build sdk does not export is refused", () => {
-    expect(derive(importing("Widget as a,brandNew as b"))).toEqual({ refused: ["brandNew"] });
+    expect(derive(importing("Widget as a,brandNew as b"))).toEqual({
+      kind: "refused",
+      names: ["brandNew"],
+    });
   });
 
   test("a namespace import pins the floor to the build sdk", () => {
     expect(derive(`import*as sdk from"@glasshome/widget-sdk";`)).toEqual({
+      kind: "floor",
       floor: "1.9.0",
-      reason: "namespace-import",
+      reason: "namespace_import",
     });
   });
 
@@ -216,24 +240,37 @@ describe("deriveFloor", () => {
     expect(
       derive(`${importing("Widget as a")}import{Button as b}from"@glasshome/ui/solid";`),
     ).toEqual({
+      kind: "floor",
       floor: "1.9.0",
-      reason: "direct-ui-import",
+      reason: "direct_ui_import",
     });
   });
 
   test("a name that went missing in between holds the floor above the gap", () => {
     const gap = { "1.0.0": ["Widget"], "1.5.0": [], "1.9.0": ["Widget"] };
-    expect(derive(importing("Widget as a"), gap)).toEqual({ floor: "1.9.0", reason: "derived" });
+    expect(derive(importing("Widget as a"), gap)).toEqual({
+      kind: "floor",
+      floor: "1.9.0",
+      reason: "derived",
+    });
   });
 
   test("the floor never drops below 1.0.0", () => {
     const old = { "0.5.0": ["Widget"], "1.0.0": ["Widget"], "1.9.0": ["Widget"] };
-    expect(derive(importing("Widget as a"), old)).toEqual({ floor: "1.0.0", reason: "derived" });
+    expect(derive(importing("Widget as a"), old)).toEqual({
+      kind: "floor",
+      floor: "1.0.0",
+      reason: "derived",
+    });
   });
 
   test("the floor is a recorded version, never an unrecorded 1.0.0", () => {
     const old = { "0.5.0": ["Widget"], "1.9.0": ["Widget"] };
-    expect(derive(importing("Widget as a"), old)).toEqual({ floor: "1.9.0", reason: "derived" });
+    expect(derive(importing("Widget as a"), old)).toEqual({
+      kind: "floor",
+      floor: "1.9.0",
+      reason: "derived",
+    });
   });
 
   test("the floor stays in the build sdk's major, at its lowest recorded version", () => {
@@ -244,15 +281,16 @@ describe("deriveFloor", () => {
         buildSdk: "2.1.0",
         releases: "trusted",
       }),
-    ).toEqual({ floor: "2.1.0", reason: "derived" });
+    ).toEqual({ kind: "floor", floor: "2.1.0", reason: "derived" });
   });
 
   test("re-exporting a newer sdk name raises the floor", () => {
     const code = `${importing("Widget as a")}export{useWidgetDimensions}from"@glasshome/widget-sdk";`;
-    expect(derive(code)).toEqual({ floor: "1.9.0", reason: "derived" });
+    expect(derive(code)).toEqual({ kind: "floor", floor: "1.9.0", reason: "derived" });
     expect(derive(`export*from"@glasshome/widget-sdk";`)).toEqual({
+      kind: "floor",
       floor: "1.9.0",
-      reason: "namespace-import",
+      reason: "namespace_import",
     });
   });
 
@@ -269,12 +307,16 @@ describe("deriveFloor", () => {
         buildSdk: "1.9.0-rc.1",
         releases: "trusted",
       }),
-    ).toEqual({ floor: "1.0.0", reason: "derived" });
+    ).toEqual({ kind: "floor", floor: "1.0.0", reason: "derived" });
   });
 
   test("versions above the build sdk are ignored", () => {
     const later = { ...history, "1.10.0": [] };
-    expect(derive(importing("Widget as a"), later)).toEqual({ floor: "1.0.0", reason: "derived" });
+    expect(derive(importing("Widget as a"), later)).toEqual({
+      kind: "floor",
+      floor: "1.0.0",
+      reason: "derived",
+    });
   });
 
   test("a build sdk missing from the history refuses every imported name", () => {
@@ -286,7 +328,23 @@ describe("deriveFloor", () => {
         releases: "trusted",
       }),
     ).toEqual({
-      refused: ["Widget"],
+      kind: "refused",
+      names: ["Widget"],
     });
+  });
+});
+
+describe("buildSdkVersion", () => {
+  test("is the package version when no major is declared ahead of it", () => {
+    expect(buildSdkVersion({ version: "1.34.1" })).toBe("1.34.1");
+    expect(buildSdkVersion({ version: "2.1.0", glasshome: { sdkMajor: 2 } })).toBe("2.1.0");
+  });
+
+  test("is the first release of a declared major the version has not reached", () => {
+    expect(buildSdkVersion({ version: "1.34.1", glasshome: { sdkMajor: 2 } })).toBe("2.0.0");
+  });
+
+  test("is null without a version", () => {
+    expect(buildSdkVersion({ glasshome: { sdkMajor: 2 } })).toBeNull();
   });
 });

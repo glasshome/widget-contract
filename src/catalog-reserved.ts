@@ -1,28 +1,22 @@
-import { collect, type ManifestWords, MAX_TEXT_CHARS } from "./catalog-keys";
+import { collect, type ManifestWords, MAX_TEXT_CHARS } from "./internal/catalog-walk";
 import { compileMessage, parseCatalog } from "./i18n";
+import { WIDGET_FIELD_LIMITS } from "./manifest";
 import { nameRefusal } from "./name-refusal";
-
-export {
-  type JsonSchema,
-  localizeManifest,
-  type LocalizedManifestText,
-  type ManifestWords,
-  reservedSegment,
-} from "./catalog-keys";
 
 export type ReservedRefusal = {
   key: string;
-  reason:
+  kind:
     | "grammar"
-    | "too-long"
-    | "author-defined"
-    | "duplicate-key"
-    | "unknown-key"
-    | "left-out"
-    | "name";
+    | "too_long"
+    | "author_defined"
+    | "duplicate_key"
+    | "unknown_key"
+    | "left_out"
+    | "name"
+    | (string & {});
 };
 
-const MAX_NAME_CHARS = 100;
+const MAX_NAME_CHARS = WIDGET_FIELD_LIMITS.displayName;
 
 /** The text the catalog grammar holds for `value` as plain words under `key`; undefined when it cannot. */
 function carried(key: string, value: string): string | undefined {
@@ -67,11 +61,11 @@ export function reservedRefusals(
 ): ReservedRefusal[] {
   const refusals: ReservedRefusal[] = [];
   for (const key of Object.keys(authorEnglish)) {
-    if (key.startsWith("manifest.")) refusals.push({ key, reason: "author-defined" });
+    if (key.startsWith("manifest.")) refusals.push({ key, kind: "author_defined" });
   }
   const seen = new Set<string>();
   for (const { key } of collect(manifest)) {
-    if (seen.has(key)) refusals.push({ key, reason: "duplicate-key" });
+    if (seen.has(key)) refusals.push({ key, kind: "duplicate_key" });
     seen.add(key);
   }
   return refusals;
@@ -86,13 +80,13 @@ export function reservedLocaleRefusals(
   const refusals: ReservedRefusal[] = [];
   for (const [key, value] of Object.entries(catalog)) {
     if (!key.startsWith("manifest.")) continue;
-    if (leftOut.has(key)) refusals.push({ key, reason: "left-out" });
-    else if (!Object.hasOwn(derived, key)) refusals.push({ key, reason: "unknown-key" });
+    if (leftOut.has(key)) refusals.push({ key, kind: "left_out" });
+    else if (!Object.hasOwn(derived, key)) refusals.push({ key, kind: "unknown_key" });
     else if (value.length > (key === "manifest.name" ? MAX_NAME_CHARS : MAX_TEXT_CHARS)) {
-      refusals.push({ key, reason: "too-long" });
-    } else if (key === "manifest.name" && nameRefusal(value)) {
-      refusals.push({ key, reason: "name" });
-    } else if (carried(key, value) === undefined) refusals.push({ key, reason: "grammar" });
+      refusals.push({ key, kind: "too_long" });
+    } else if (key === "manifest.name" && nameRefusal(value) !== null) {
+      refusals.push({ key, kind: "name" });
+    } else if (carried(key, value) === undefined) refusals.push({ key, kind: "grammar" });
   }
   return refusals;
 }

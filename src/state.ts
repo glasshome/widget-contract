@@ -14,7 +14,9 @@ export const WIDGET_STATE_LIMITS = {
 
 const KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
-export type WidgetStateVerdict = "ok" | "key" | "value" | "keys" | "instance" | "off";
+export type WidgetStateKind = "ok" | "key" | "value" | "keys" | "instance" | "off";
+
+export type WidgetStateVerdict = { kind: WidgetStateKind | (string & {}) };
 
 const encoder = new TextEncoder();
 const utf8Bytes = (text: string) => encoder.encode(text).length;
@@ -53,7 +55,7 @@ export function checkWidgetStateWrite(
   current: Readonly<Record<string, string>>,
   key: string,
   json: string | null,
-): WidgetStateVerdict {
+): WidgetStateKind {
   if (!KEY.test(key)) return "key";
   if (json === null) return "ok";
   if (!isWidgetStateValue(json)) return "value";
@@ -74,11 +76,11 @@ export function createMemoryWidgetState(seed: Record<string, string> = {}): Memo
   return {
     snapshot: () => ({ ...entries }),
     write(key, json) {
-      const verdict = checkWidgetStateWrite(entries, key, json);
-      if (verdict !== "ok") return verdict;
+      const kind = checkWidgetStateWrite(entries, key, json);
+      if (kind !== "ok") return Object.freeze({ kind });
       if (json === null) delete entries[key];
       else entries[key] = json;
-      return verdict;
+      return Object.freeze({ kind });
     },
   };
 }

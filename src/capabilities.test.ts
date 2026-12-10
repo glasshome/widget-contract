@@ -1,12 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
 import {
   type CapabilityGrant,
   capabilitiesSchema,
   capabilityGrantSchema,
-  DOMAIN_LABELS,
-  describeCapability,
   matchesCapability,
   matchesRead,
+  type ServiceCallFailureKind,
+  serviceCallFailure,
+  doorFailure,
 } from "./capabilities";
 
 const lightControl: CapabilityGrant = { domain: "light", access: "control" };
@@ -269,50 +270,6 @@ describe("capability schemas", () => {
   });
 });
 
-describe("describeCapability", () => {
-  test("control sentence for a known domain", () => {
-    expect(describeCapability(lightControl)).toBe("Control your lights");
-  });
-
-  test("read sentence", () => {
-    expect(describeCapability({ domain: "climate", access: "read" })).toBe("Read your thermostat");
-  });
-
-  test("no two domains share a consent sentence", () => {
-    const sentences = Object.keys(DOMAIN_LABELS).map((domain) =>
-      describeCapability({ domain, access: "read" }),
-    );
-    expect(new Set(sentences).size).toBe(sentences.length);
-  });
-
-  test("entity narrowing is shown", () => {
-    expect(describeCapability(livingLights)).toBe("Control your lights (light.living_*)");
-  });
-
-  test("service narrowing is shown in plain words", () => {
-    expect(describeCapability(lightOnOffOnly)).toBe(
-      "Control your lights (only turn on and turn off)",
-    );
-  });
-
-  test("entity and service narrowing share one parenthesis", () => {
-    expect(
-      describeCapability({
-        domain: "light",
-        access: "control",
-        entities: ["light.kitchen"],
-        services: ["turn_on"],
-      }),
-    ).toBe("Control your lights (light.kitchen, only turn on)");
-  });
-
-  test("unknown domain falls back to readable generic", () => {
-    expect(describeCapability({ domain: "lawn_mower", access: "control" })).toBe(
-      "Control your lawn mower devices",
-    );
-  });
-});
-
 describe("matchesCapability — integration services (function and target in different domains)", () => {
   // Pulse's published grants: Music Assistant and Sonos own no entities, their
   // services act on the media players granted beside them.
@@ -495,5 +452,113 @@ describe("matchesRead", () => {
     expect(
       matchesRead([{ domain: "light", access: "read", entities: ["light.*"] }], "sun.sun"),
     ).toBe(false);
+  });
+});
+
+describe("doorFailure", () => {
+  test("each code a door refuses with names one kind; any other code names none", () => {
+    expect(doorFailure("CAPABILITY_DENIED")).toBe("refused");
+    expect(doorFailure("UNSUPPORTED")).toBe("unsupported");
+    expect(doorFailure("UNBRIDGED")).toBe("unsupported");
+    expect(doorFailure("TIMEOUT")).toBe("timeout");
+    expect(doorFailure("ERROR")).toBeUndefined();
+    expect(doorFailure("constructor")).toBeUndefined();
+    expect(doorFailure(undefined)).toBeUndefined();
+  });
+});
+
+describe("serviceCallFailure", () => {
+  test("a payload naming a passed kind is that kind, any other payload a failure", () => {
+    expect(serviceCallFailure("refused")).toBe("refused");
+    expect(serviceCallFailure("unsupported")).toBe("unsupported");
+    expect(serviceCallFailure("Service light.nope not found")).toBe("failed");
+    expect(serviceCallFailure("")).toBe("failed");
+    expect(serviceCallFailure("timeout")).toBe("timeout");
+    expect(serviceCallFailure("declined")).toBe("declined");
+    expect(serviceCallFailure(undefined)).toBe("failed");
+  });
+
+  test("timeout and declined are kinds of the open union", () => {
+    expectTypeOf<"timeout">().toMatchTypeOf<ServiceCallFailureKind>();
+    expectTypeOf<"declined">().toMatchTypeOf<ServiceCallFailureKind>();
+  });
+});
+
+describe("command words and helper kinds (R-42, R-53, R-73)", () => {
+  test("a grant narrows by command word", () => {
+    expect(
+      capabilityGrantSchema.safeParse({
+        domain: "light",
+        access: "control",
+        services: ["colorTemp"],
+      }).success,
+    ).toBe(true);
+    expect(
+      matchesCapability([{ domain: "light", access: "control", services: ["turn_on"] }], {
+        domain: "light",
+        service: "power",
+        entityIds: ["light.a"],
+      }),
+    ).toBe(false);
+  });
+
+  test("an alias is admitted only when the grant lists the exact id", () => {
+    const sceneCall = { domain: "scene", service: "press", entityIds: ["script.night"] };
+    expect(matchesCapability([{ domain: "scene", access: "control" }], sceneCall)).toBe(false);
+    expect(
+      matchesCapability(
+        [{ domain: "scene", access: "control", entities: ["script.night"] }],
+        sceneCall,
+      ),
+    ).toBe(true);
+    expect(matchesRead([{ domain: "scene", access: "read" }], "script.night")).toBe(false);
+    expect(
+      matchesRead(
+        [{ domain: "scene", access: "read", entities: ["script.night"] }],
+        "script.night",
+      ),
+    ).toBe(true);
+    expect(
+      matchesRead([{ domain: "scene", access: "read", entities: ["script.*"] }], "script.night"),
+    ).toBe(false);
+  });
+
+  test("a domain-wide switch grant reaches switches and no input booleans", () => {
+    expect(matchesRead([{ domain: "switch", access: "read" }], "switch.kettle")).toBe(true);
+    expect(matchesRead([{ domain: "switch", access: "read" }], "input_boolean.guest")).toBe(false);
+    const call = { domain: "switch", service: "power", entityIds: ["input_boolean.guest"] };
+    expect(matchesCapability([{ domain: "switch", access: "control" }], call)).toBe(false);
+    expect(
+      matchesCapability(
+        [{ domain: "switch", access: "control", entities: ["input_boolean.guest"] }],
+        call,
+      ),
+    ).toBe(true);
+  });
+
+  test("an alias admits one way only", () => {
+    expect(matchesRead([{ domain: "input_boolean", access: "read" }], "switch.kettle")).toBe(false);
+    expect(
+      matchesCapability([{ domain: "input_boolean", access: "control" }], {
+        domain: "switch",
+        service: "power",
+        entityIds: ["switch.kettle"],
+      }),
+    ).toBe(false);
+  });
+
+  test("an id that fails the pattern is refused", () => {
+    expect(matchesRead([{ domain: "light", access: "read" }], "light.Porch")).toBe(false);
+    expect(matchesRead([{ domain: "light", access: "read" }], "light")).toBe(false);
+  });
+
+  test("entity patterns still parse", () => {
+    expect(
+      capabilityGrantSchema.safeParse({
+        domain: "light",
+        access: "read",
+        entities: ["light.living_*"],
+      }).success,
+    ).toBe(true);
   });
 });

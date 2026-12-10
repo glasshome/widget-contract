@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { deriveFloor, missingReleases, releasesInChangelog } from "./sdk-floor";
+import { missingReleases } from "./internal/versions";
+import { deriveFloor, releasesInChangelog } from "./sdk-floor";
 
 const importing = (names: string) => `import{${names}}from"@glasshome/widget-sdk";`;
 
@@ -45,19 +46,21 @@ describe("deriveFloor with the releases it must cover", () => {
   test("a name added between the committed history and the build floors at the release that added it", () => {
     expect(
       deriveFloor({ code, history: complete, buildSdk: "1.27.0", releases: released }),
-    ).toEqual({ floor: "1.25.0", reason: "derived" });
+    ).toEqual({ kind: "floor", floor: "1.25.0", reason: "derived" });
   });
 
   test("a history that skips a release is incomplete, never floored at the build", () => {
     const stale = { ...committed, "1.27.0": ["Widget", "useThing"] };
     expect(deriveFloor({ code, history: stale, buildSdk: "1.27.0", releases: released })).toEqual({
-      incomplete: ["1.24.0", "1.25.0", "1.26.0"],
+      kind: "incomplete",
+      releases: ["1.24.0", "1.25.0", "1.26.0"],
     });
   });
 
   test("a trusted history is read as it stands, hole or not", () => {
     const stale = { ...committed, "1.27.0": ["Widget", "useThing"] };
     expect(deriveFloor({ code, history: stale, buildSdk: "1.27.0", releases: "trusted" })).toEqual({
+      kind: "floor",
       floor: "1.27.0",
       reason: "derived",
     });
@@ -71,6 +74,6 @@ describe("deriveFloor with the releases it must cover", () => {
         buildSdk: "1.27.0",
         releases: released,
       }),
-    ).toEqual({ floor: "1.27.0", reason: "namespace-import" });
+    ).toEqual({ kind: "floor", floor: "1.27.0", reason: "namespace_import" });
   });
 });

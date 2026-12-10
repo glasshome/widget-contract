@@ -1,5 +1,6 @@
-import { compare, gt, satisfies, valid, validRange } from "semver";
+import { compare, gt, valid, validRange } from "semver";
 import { z } from "zod";
+import { checkSdkCompat } from "./version-compat";
 
 export const dashReleaseSchema = z.object({
   version: z.string(),
@@ -31,7 +32,7 @@ export function dashRequirement(
   running: RunningDash,
 ): DashNeeds | null {
   if (!validRange(sdkRange) || !valid(running.version)) return null;
-  const runs = (r: DashRelease) => satisfies(r.widgetSdk, sdkRange, { includePrerelease: true });
+  const runs = (r: DashRelease) => checkSdkCompat(r.widgetSdk, sdkRange).kind === "mount";
   const current = releases.find((r) => r.version === running.version);
   if (current && runs(current)) return null;
 

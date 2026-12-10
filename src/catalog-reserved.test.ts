@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  localizeManifest,
   reservedKeys,
   reservedKeysLeftOut,
   reservedLocaleRefusals,
   reservedRefusals,
-  reservedSegment,
 } from "./catalog-reserved";
+import { localizeManifest } from "./catalog-keys";
+import { reservedSegment } from "./internal/catalog-walk";
 import { CATALOG_LIMITS, KEY_PATTERN, parseCatalog } from "./i18n";
 import { WIDGET_FIELD_LIMITS, widgetManifestSchema, type WidgetManifest } from "./manifest";
 
@@ -19,7 +19,7 @@ const manifest = (extra: Record<string, unknown> = {}): WidgetManifest =>
     minSize: { w: 1, h: 1 },
     maxSize: { w: 2, h: 2 },
     sdkVersion: "^1.0.0",
-    examples: [{ label: "Living room" }],
+    examples: [{ label: "Living room", size: { w: 1, h: 1 }, config: {} }],
     schema: {
       type: "object",
       properties: {
@@ -120,9 +120,9 @@ describe("injectivity", () => {
 });
 
 describe("first-party manifests", () => {
-  const widgetsDir = join(import.meta.dir, "../../widgets/src");
+  const widgetsDir = join(import.meta.dir, "../../widgets/dist");
   const present = existsSync(widgetsDir);
-  // docs/work/2026-11-03-localization-1-6: skipped only where the widgets submodule is not checked out
+  // docs/work/2026-11-03-localization-1-6: skipped only where the widgets build is absent
   const run = present ? test : test.skip;
 
   run("every manifest walks without duplicate or over-long keys", () => {
@@ -160,7 +160,7 @@ describe("first-party manifests", () => {
 describe("reservedRefusals", () => {
   test("an author key under manifest.", () => {
     expect(reservedRefusals(manifest(), { "manifest.name": "Mine", "app.title": "Fine" })).toEqual([
-      { key: "manifest.name", reason: "author-defined" },
+      { key: "manifest.name", kind: "author_defined" },
     ]);
   });
 });
@@ -227,7 +227,7 @@ describe("duplicate keys", () => {
   test("labels entry and a child property named labels refuse, first value kept", () => {
     expect(reservedKeys(labelsClash)["manifest.config.mode.labels.title"]).toBe("X");
     expect(reservedRefusals(labelsClash, {})).toEqual([
-      { key: "manifest.config.mode.labels.title", reason: "duplicate-key" },
+      { key: "manifest.config.mode.labels.title", kind: "duplicate_key" },
     ]);
   });
 
@@ -260,8 +260,8 @@ describe("long descriptions", () => {
 });
 
 describe("localizeManifest", () => {
-  test("changes only the looked-up nodes and never name or displayName", () => {
-    const source = manifest({ displayName: "Climate" });
+  test("changes only the looked-up nodes and never the name", () => {
+    const source = manifest();
     const before = structuredClone(source);
     const out = localizeManifest(source, (key) =>
       key === "manifest.name"
@@ -280,7 +280,6 @@ describe("localizeManifest", () => {
     expect(out.schema).toEqual(expected);
     expect(source).toEqual(before);
     expect(source.name).toBe("Climate");
-    expect(source.displayName).toBe("Climate");
   });
 
   test("translates description, example labels and option labels", () => {
@@ -307,20 +306,18 @@ describe("reservedLocaleRefusals", () => {
   });
   test("an unknown manifest key is refused", () => {
     expect(reservedLocaleRefusals(m, { "manifest.config.nope.title": "x" })).toEqual([
-      { key: "manifest.config.nope.title", reason: "unknown-key" },
+      { key: "manifest.config.nope.title", kind: "unknown_key" },
     ]);
   });
   test("text the catalog grammar cannot carry is refused", () => {
     for (const text of ["a {b}", "a <b> c", "a\tb"]) {
-      expect(reservedLocaleRefusals(m, { "manifest.description": text })[0]?.reason).toBe(
-        "grammar",
-      );
+      expect(reservedLocaleRefusals(m, { "manifest.description": text })[0]?.kind).toBe("grammar");
     }
   });
   test("a translation of a key the manifest leaves out is refused as left out", () => {
     const braced = { ...m, description: "Takes {entity}" };
     expect(reservedLocaleRefusals(braced, { "manifest.description": "Prend" })).toEqual([
-      { key: "manifest.description", reason: "left-out" },
+      { key: "manifest.description", kind: "left_out" },
     ]);
   });
   test("a name over the name limit and a text over the text limit are refused", () => {
@@ -328,10 +325,10 @@ describe("reservedLocaleRefusals", () => {
       "manifest.name": "n".repeat(101),
       "manifest.description": "d".repeat(2001),
     });
-    expect(long.map((r) => r.reason)).toEqual(["too-long", "too-long"]);
+    expect(long.map((r) => r.kind)).toEqual(["too_long", "too_long"]);
     expect(reservedLocaleRefusals(m, { "manifest.description": "d".repeat(2000) })).toEqual([]);
   });
   test("a blank name is refused", () => {
-    expect(reservedLocaleRefusals(m, { "manifest.name": "\u3164" })[0]?.reason).toBe("name");
+    expect(reservedLocaleRefusals(m, { "manifest.name": "\u3164" })[0]?.kind).toBe("name");
   });
 });

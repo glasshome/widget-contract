@@ -14,15 +14,18 @@ export const SIDECAR_LIMITS = {
   machineCatalogs: LOCALES.length - 1,
 } as const;
 
-const RESERVED = new Set(["index.js", "index.css"]);
+export const BUNDLE_PATHS = ["index.js", "index.css"] as const;
+
+export const PUBLISH_LIMITS = { bundleBytes: 2_097_152, stylesheetBytes: 1_048_576 } as const;
+
+const RESERVED = new Set<string>(BUNDLE_PATHS);
 
 export function sidecarPathRefusal(
   path: string,
-  locales: readonly string[],
-): "grammar" | "reserved" | "locale" | null {
-  if (RESERVED.has(path) || path.startsWith(".")) return "reserved";
+): { kind: "grammar" | "reserved" | "locale" | (string & {}) } | null {
+  if (RESERVED.has(path) || path.startsWith(".")) return { kind: "reserved" };
   if (FILE_PATH.test(path)) return null;
   const tag = LOCALE_PATH.exec(path)?.[1];
-  if (tag === undefined) return "grammar";
-  return locales.includes(tag) ? null : "locale";
+  if (tag === undefined) return { kind: "grammar" };
+  return (LOCALES as readonly string[]).includes(tag) ? null : { kind: "locale" };
 }
