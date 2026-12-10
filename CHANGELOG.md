@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/glasshome/widget-contract/compare/v1.0.0-rc.1...v1.0.0) (2026-12-10)
+
+
+### Miscellaneous Chores
+
+* release 1.0.0 ([97ffead](https://github.com/glasshome/widget-contract/commit/97ffeadd6f1b254a0896e8883515b13a503a61b9))
+
 ## [1.0.0-rc.1](https://github.com/glasshome/widget-contract/compare/v0.10.0...v1.0.0-rc.1) (2026-12-10)
 
 
