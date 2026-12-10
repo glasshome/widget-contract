@@ -1,6 +1,6 @@
 {
   "name": "@glasshome/widget-contract",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "Shared widget contract for GlassHome: manifest schema, capability grammar and enforcement predicate, bundle paths",
   "keywords": [
     "capabilities",
