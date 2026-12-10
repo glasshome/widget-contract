@@ -1,5 +1,63 @@
 # Changelog
 
+## [1.0.0-rc.1](https://github.com/glasshome/widget-contract/compare/v0.10.0...v1.0.0-rc.1) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* capability wording leaves the contract
+* publish body carries one files list and a bump
+* the published manifest is closed, capped and carries bounded extensions
+* WidgetStateVerdict is an open { kind } union
+* every refusal is an open { kind } union in snake case
+* entries carry only their public names
+* served modules per SDK major live in ./widget-surface
+* one SDK compat verdict, mount or block with a reason
+
+### Features
+
+* callService failure kinds as an open union ([701e995](https://github.com/glasshome/widget-contract/commit/701e9956e71290ef1adb021097ade36bf8a9a264))
+* capability wording leaves the contract ([dfc5f2a](https://github.com/glasshome/widget-contract/commit/dfc5f2afe927a1457e3c5b4baaf1bd35ec62b5d0))
+* check issues are catalog keys ([f06eb2e](https://github.com/glasshome/widget-contract/commit/f06eb2e2368e6a9e71e609317021b83877ca0b4a))
+* compareSettings judges a settings change; two publish codes ([e1f7e5c](https://github.com/glasshome/widget-contract/commit/e1f7e5ceff7e8c7309c5c69ccc1540bbb5b96b23))
+* **demo-home:** add button.test_doorbell_chime ([15dc4f1](https://github.com/glasshome/widget-contract/commit/15dc4f1aa74e3e5615ba22a17ebc80e06dc56b33))
+* entries carry only their public names ([2dddbf0](https://github.com/glasshome/widget-contract/commit/2dddbf0b7d27a85e5e62e06803bd3605446858a2))
+* every refusal is an open { kind } union in snake case ([64b20e8](https://github.com/glasshome/widget-contract/commit/64b20e8c9bac1f33a34cc3536587b8b9e42f69d4))
+* export the Hub error codes as an open union ([4caf00b](https://github.com/glasshome/widget-contract/commit/4caf00b2d78f399f4cbec921c4df15885dc75a63))
+* GlassHome kinds, states, device classes and command words ([165b389](https://github.com/glasshome/widget-contract/commit/165b38945ae18096e03537e8b12031d2b0e12e60))
+* **manifest:** the publish form refuses minSize past maxSize and a defaultSize outside them ([4921a8d](https://github.com/glasshome/widget-contract/commit/4921a8d58b2d799de2107ed1037064b55c34bd19))
+* one SDK compat verdict, mount or block with a reason ([0a9faf3](https://github.com/glasshome/widget-contract/commit/0a9faf32c3548168c0ba484592eedd100a4aaf5e))
+* one table names what each door refusal code means ([9a19da4](https://github.com/glasshome/widget-contract/commit/9a19da47ff8c02ac64b9388c218f306081f896c1))
+* publish body carries one files list and a bump ([16af402](https://github.com/glasshome/widget-contract/commit/16af402c36df3965e22a086e004ca3674f91a914))
+* SDK 2 serves widget-sdk/hass ([3c75cd1](https://github.com/glasshome/widget-contract/commit/3c75cd14947f0c4b8e5eb99db24cecc35e5d14c5))
+* served modules per SDK major live in ./widget-surface ([d171225](https://github.com/glasshome/widget-contract/commit/d1712256a993f08928c6ea4b6ff86dbbdaf3173b))
+* the CSS a widget may read is one frozen list ([f7c5662](https://github.com/glasshome/widget-contract/commit/f7c5662787d9fe5ab37d9e79bee76ec6ad8fc819))
+* the demo home ids widget examples may name ([ea3ab0b](https://github.com/glasshome/widget-contract/commit/ea3ab0b6bc41948de25fda3649a1a95f36d51fd6))
+* the published manifest is closed, capped and carries bounded extensions ([f683c8a](https://github.com/glasshome/widget-contract/commit/f683c8a299ab46ecc76de6911362f21778618bbb))
+* the readable CSS list carries --radius-sm ([d763baf](https://github.com/glasshome/widget-contract/commit/d763baff3e3b99a1986622a4df10eac63233df3a))
+* WidgetStateVerdict is an open { kind } union ([e9bf185](https://github.com/glasshome/widget-contract/commit/e9bf185a58c74bac06445dcd1509fbbe29b25eb1))
+* withhold the Solid names no widget uses at the cut ([a9dc9a8](https://github.com/glasshome/widget-contract/commit/a9dc9a887d4d732dc72c9e57110c1c52d687a2f3))
+
+
+### Bug Fixes
+
+* a check issue text is cosmetic when settings are compared ([c820b6e](https://github.com/glasshome/widget-contract/commit/c820b6e4272b40742ad71ba1f3111cb7850d8fd3))
+* a host's unsupported answer reaches the guest as unsupported ([2c6fcda](https://github.com/glasshome/widget-contract/commit/2c6fcda0e903cf5c8427b67809dceafc339a96aa))
+* **api-baseline:** follow owned re-exports, split a const's own type, resolve a module reached twice ([248c8f1](https://github.com/glasshome/widget-contract/commit/248c8f16ec9e4d3dac2a2d358debcd5986814518))
+* compareSettings recurses into nested properties, items and variants ([4eb5978](https://github.com/glasshome/widget-contract/commit/4eb5978a6541b185d210d4a34b8177727043b8b6))
+* one list of the failure kinds a host's answer carries through ([96fdc55](https://github.com/glasshome/widget-contract/commit/96fdc555fb980415fcc32899ea7db2b9afb34dd1))
+* **sdk-version:** a prerelease SDK claims its release's ranges everywhere ([1117278](https://github.com/glasshome/widget-contract/commit/1117278a6e3c4c3d826ac606073f1573870cfce8))
+* settings-compare push returns void ([77ec15c](https://github.com/glasshome/widget-contract/commit/77ec15c69fb77773bacf818b8430b2d9375d94f8))
+* the Hub error codes include the auth and moderation answers a publishing client meets ([88a66e8](https://github.com/glasshome/widget-contract/commit/88a66e889ab618a843b01d7a67b37906411c8a9e))
+* the read form accepts an example without size or config; the caps double the largest published ([ce28870](https://github.com/glasshome/widget-contract/commit/ce288701818e3300436348585b7f028d71ad10b8))
+* the readable CSS list carries the host tokens stock widgets read today ([f7bc4c8](https://github.com/glasshome/widget-contract/commit/f7bc4c8683534f8902fe79f873b6fbf9db16d038))
+* water_heater states are free text, vacuum has no power word, an alias reaches only by exact id ([898c356](https://github.com/glasshome/widget-contract/commit/898c356d7ea591a59ba9e6f7e130a7518b985492))
+
+
+### Miscellaneous Chores
+
+* release 1.0.0-rc.1 ([685d9e6](https://github.com/glasshome/widget-contract/commit/685d9e623d5d600d70c1a600f7fe567d5175cfe0))
+
 ## [0.10.0](https://github.com/glasshome/widget-contract/compare/v0.9.0...v0.10.0) (2026-12-01)
 
 
