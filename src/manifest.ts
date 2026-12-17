@@ -87,7 +87,8 @@ const readExampleSchema = z.object({
   label: z.string().optional(),
   size: GridSizeSchema.optional(),
   config: z.record(z.string(), z.unknown()).optional(),
-  ...exampleSetupShape,
+  at: exampleSetupShape.at.catch(undefined),
+  state: exampleSetupShape.state.catch(undefined),
 });
 
 const widgetCoreShape = {

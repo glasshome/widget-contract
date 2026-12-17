@@ -379,4 +379,19 @@ describe("example setup", () => {
     expect(refuses({ state: { cover: "open" } })).toBe(true);
     expect(refuses({ at: "2026-06-21T23:00:00" })).toBe(true);
   });
+
+  test("the read form keeps an example whose setup it cannot read, without that setup", () => {
+    const tooMany = Object.fromEntries(
+      Array.from({ length: EXAMPLE_STATE_MAX + 1 }, (_, i) => [`light.l${i}`, "on"]),
+    );
+    for (const patch of [
+      { state: tooMany },
+      { state: { "cover.garage_door": { position: 40 } } },
+      { at: "2026-06-21T23:00:00" },
+    ]) {
+      const parsed = widgetManifestSchema.safeParse(withExample(patch));
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.examples?.[0]).toEqual({ size: { w: 2, h: 2 }, config: {} });
+    }
+  });
 });
