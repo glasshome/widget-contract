@@ -1,6 +1,6 @@
 import { valid } from "semver";
 import { z } from "zod";
-import { capabilitiesSchema } from "./capabilities";
+import { capabilitiesSchema, ENTITY_ID_PATTERN } from "./capabilities";
 import { PUBLISH_LIMITS, SIDECAR_LIMITS, sidecarPathRefusal } from "./sidecars";
 import { requiresCapabilities } from "./version-compat";
 
@@ -54,18 +54,41 @@ function jsonWithin(bytes: number, depth: number) {
   };
 }
 
+export const EXAMPLE_STATE_MAX = 16;
+
+/** The instant a preview shows when its example names none. */
+export const DEFAULT_EXAMPLE_TIME = "2026-06-21T12:00:00Z";
+
 const EXTENSION_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+
+export const exampleSetupShape = {
+  at: z.iso.datetime({ offset: true }).optional(),
+  state: z
+    .record(
+      z.string().regex(ENTITY_ID_PATTERN, "Must be an entity id like 'cover.garage_door'"),
+      z.string().regex(/^[a-z_]+$/, "Must be a state word like 'open'"),
+    )
+    .refine((state) => Object.keys(state).length <= EXAMPLE_STATE_MAX, {
+      message: `Must set at most ${EXAMPLE_STATE_MAX} devices`,
+    })
+    .optional(),
+} as const;
+
+export type ExampleSetup = z.infer<z.ZodObject<typeof exampleSetupShape>>;
 
 const exampleSchema = z.object({
   label: z.string().optional(),
   size: GridSizeSchema,
   config: z.record(z.string(), z.unknown()),
+  ...exampleSetupShape,
 });
 
 const readExampleSchema = z.object({
   label: z.string().optional(),
   size: GridSizeSchema.optional(),
   config: z.record(z.string(), z.unknown()).optional(),
+  at: exampleSetupShape.at.catch(undefined),
+  state: exampleSetupShape.state.catch(undefined),
 });
 
 const widgetCoreShape = {

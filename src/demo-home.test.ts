@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEMO_HOME_IDS } from "./demo-home";
+import { DEMO_HOME_IDS, DEMO_HOME_STATES } from "./demo-home";
 
 describe("DEMO_HOME_IDS", () => {
   test("holds the demo home ids", () => {
@@ -18,5 +18,23 @@ describe("DEMO_HOME_IDS", () => {
       /home_assistant|hassio|supervisor|glasshome/.test(id.split(".")[1] ?? ""),
     );
     expect(hostNamed).toEqual([]);
+  });
+});
+
+describe("DEMO_HOME_STATES", () => {
+  test("every posed id is a demo home id", () => {
+    const ids = new Set(DEMO_HOME_IDS);
+    expect(Object.keys(DEMO_HOME_STATES).filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  test("every entry has a word, each a lowercase state word", () => {
+    for (const words of Object.values(DEMO_HOME_STATES)) {
+      expect(words.length).toBeGreaterThan(0);
+      for (const word of words) expect(word).toMatch(/^[a-z_]+$/);
+    }
+  });
+
+  test("the garage door takes open and closed", () => {
+    expect(DEMO_HOME_STATES["cover.garage_door"]).toEqual(["open", "closed"]);
   });
 });

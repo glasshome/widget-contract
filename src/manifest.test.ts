@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import rawStock from "./fixtures/weather-manifest.json";
 import { PUBLISH_LIMITS, SIDECAR_LIMITS } from "./sidecars";
 import {
+  EXAMPLE_STATE_MAX,
   PublishBodySchema,
   PublishRequestSchema,
   publishManifestSchema,
@@ -338,4 +339,59 @@ describe("publish request bump and files", () => {
 test("the scope pattern is the contract's one scope grammar", () => {
   expect(WIDGET_SCOPE_PATTERN.test("glasshome")).toBe(true);
   expect(WIDGET_SCOPE_PATTERN.test("-x")).toBe(false);
+});
+
+describe("example setup", () => {
+  const setup = { at: "2026-06-21T23:00:00Z", state: { "cover.garage_door": "open" } };
+  const withExample = (patch: Record<string, unknown>) => ({
+    ...baseManifest,
+    capabilities: [],
+    examples: [{ size: { w: 2, h: 2 }, config: {}, ...patch }],
+  });
+
+  test("an example's at and state survive the publish form", () => {
+    const parsed = publishManifestSchema.parse(withExample(setup));
+    expect(parsed.examples?.[0]).toMatchObject(setup);
+    const request = PublishRequestSchema.parse({
+      action: "request",
+      scope: "glasshome",
+      name: "area",
+      displayName: "Area",
+      manifest: withExample(setup),
+      files: [{ path: "index.js", sha256: "a".repeat(64), bytes: 1000 }],
+      bump: "minor",
+    });
+    expect(request.manifest.examples?.[0]).toMatchObject(setup);
+  });
+
+  test("the read form keeps them too", () => {
+    expect(widgetManifestSchema.parse(withExample(setup)).examples?.[0]).toMatchObject(setup);
+  });
+
+  test("the publish form refuses a state past the cap, a bad word, a bad id and an at without offset", () => {
+    const refuses = (patch: Record<string, unknown>) =>
+      publishManifestSchema.safeParse(withExample(patch)).success === false;
+    const tooMany = Object.fromEntries(
+      Array.from({ length: EXAMPLE_STATE_MAX + 1 }, (_, i) => [`light.l${i}`, "on"]),
+    );
+    expect(refuses({ state: tooMany })).toBe(true);
+    expect(refuses({ state: { "cover.garage_door": "Open" } })).toBe(true);
+    expect(refuses({ state: { cover: "open" } })).toBe(true);
+    expect(refuses({ at: "2026-06-21T23:00:00" })).toBe(true);
+  });
+
+  test("the read form keeps an example whose setup it cannot read, without that setup", () => {
+    const tooMany = Object.fromEntries(
+      Array.from({ length: EXAMPLE_STATE_MAX + 1 }, (_, i) => [`light.l${i}`, "on"]),
+    );
+    for (const patch of [
+      { state: tooMany },
+      { state: { "cover.garage_door": { position: 40 } } },
+      { at: "2026-06-21T23:00:00" },
+    ]) {
+      const parsed = widgetManifestSchema.safeParse(withExample(patch));
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.examples?.[0]).toEqual({ size: { w: 2, h: 2 }, config: {} });
+    }
+  });
 });

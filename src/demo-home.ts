@@ -356,3 +356,4 @@ export const DEMO_HOME_IDS: readonly string[] = [
   "weather.demo_windy",
   "weather.home",
 ];
+export { DEMO_HOME_STATES } from "./demo-home-states";

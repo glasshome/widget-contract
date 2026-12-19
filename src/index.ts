@@ -36,8 +36,11 @@ export {
   REACH,
   STATE_WORDS,
 } from "./kinds";
-export type { PublishFile, WidgetManifest } from "./manifest";
+export type { ExampleSetup, PublishFile, WidgetManifest } from "./manifest";
 export {
+  DEFAULT_EXAMPLE_TIME,
+  EXAMPLE_STATE_MAX,
+  exampleSetupShape,
   formatSchemaError,
   GridSizeSchema,
   PublishBodySchema,
