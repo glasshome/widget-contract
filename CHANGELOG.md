@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.0](https://github.com/glasshome/widget-contract/compare/v1.0.0...v1.1.0) (2026-12-19)
+
+
+### Features
+
+* **demo-home:** the states each demo device can rest in ([72385c1](https://github.com/glasshome/widget-contract/commit/72385c1cda9ffb91b9b68ca9c7362bf81aecc076))
+* examples carry the time and device states their preview shows ([8f0c157](https://github.com/glasshome/widget-contract/commit/8f0c1574d06b115214b111d0f771b61a1183a6dc))
+* **manifest:** examples carry the time and device states their preview shows ([9e6f581](https://github.com/glasshome/widget-contract/commit/9e6f581b88a8e10c140a391b86b01242785b1ae7))
+
+
+### Bug Fixes
+
+* **demo-home:** drop the five appliances whose state the energy simulation decides ([b90dc91](https://github.com/glasshome/widget-contract/commit/b90dc918163a2a4eecfe91b8daa34274e6bcc498))
+* **manifest:** the read form drops an example setup it cannot read instead of refusing the manifest ([67dcc15](https://github.com/glasshome/widget-contract/commit/67dcc158a2935d45eef8b5cfc41d0ab426ed2978))
+
 ## [1.0.0](https://github.com/glasshome/widget-contract/compare/v1.0.0-rc.1...v1.0.0) (2026-12-10)
 
 
