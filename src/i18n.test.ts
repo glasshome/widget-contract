@@ -53,7 +53,7 @@ describe("parseCatalog", () => {
     );
     const raised = { ...CATALOG_LIMITS, keys: CATALOG_LIMITS.keys * 2 };
     expect(parseCatalog(big, raised).ok).toBe(true);
-    expect(err(parseCatalog(big)).kind).toBe("too_many_keys");
+    expect(err(parseCatalog(big))?.kind).toBe("too_many_keys");
     expect(() => compileCatalogSource(big, "big.json")).toThrow("too_many_keys");
     expect(Object.keys(compileCatalogSource(big, "big.json", raised))).toHaveLength(
       CATALOG_LIMITS.keys + 5,
