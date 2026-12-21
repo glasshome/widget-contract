@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { compileCatalogSource } from "./catalog-build";
 import {
   CATALOG_LIMITS,
   KEY_PATTERN,
@@ -45,6 +46,18 @@ describe("parseCatalog", () => {
       kind: "too_many_keys",
       count: CATALOG_LIMITS.keys + 1,
     });
+  });
+  test("a raised keys limit admits a larger catalog and the default still refuses it", () => {
+    const big = JSON.stringify(
+      Object.fromEntries(Array.from({ length: CATALOG_LIMITS.keys + 5 }, (_, i) => [`k${i}`, "v"])),
+    );
+    const raised = { ...CATALOG_LIMITS, keys: CATALOG_LIMITS.keys * 2 };
+    expect(parseCatalog(big, raised).ok).toBe(true);
+    expect(err(parseCatalog(big)).kind).toBe("too_many_keys");
+    expect(() => compileCatalogSource(big, "big.json")).toThrow("too_many_keys");
+    expect(Object.keys(compileCatalogSource(big, "big.json", raised))).toHaveLength(
+      CATALOG_LIMITS.keys + 5,
+    );
   });
   test("not an object", () => {
     expect(err(parseCatalog("[]"))).toEqual({ kind: "not_object" });

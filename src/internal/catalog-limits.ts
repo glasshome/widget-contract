@@ -4,3 +4,5 @@ export const CATALOG_LIMITS = {
   valueChars: 2000,
   fileBytes: 262144,
 } as const;
+
+export type CatalogLimits = { readonly [K in keyof typeof CATALOG_LIMITS]: number };
