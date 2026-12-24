@@ -90,6 +90,10 @@ describe("kinds", () => {
     expect(COMMANDS.soundMode.kinds).toEqual(["media_player"]);
   });
 
+  test("a player links with others through a list of entity ids it reports back", () => {
+    expect(COMMANDS.members).toEqual({ kinds: ["media_player"], value: "entities", tolerance: 0 });
+  });
+
   test("helpers read as kinds (R-53)", () => {
     expect(KIND_ALIASES).toEqual({ input_boolean: "switch", script: "scene" });
   });
