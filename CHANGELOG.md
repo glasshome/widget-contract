@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/glasshome/widget-contract/compare/v1.1.0...v1.2.0) (2026-12-25)
+
+
+### Features
+
+* **kinds:** a player links with others through the members word ([c1e6515](https://github.com/glasshome/widget-contract/commit/c1e65151ef4a9adb2f78d22b5ad33a494b4ad151))
+* **kinds:** a player links with others through the members word ([e24c7e1](https://github.com/glasshome/widget-contract/commit/e24c7e1afce4f3b90611ce09285d2c7e83d1a4f7))
+
 ## [1.1.0](https://github.com/glasshome/widget-contract/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 
