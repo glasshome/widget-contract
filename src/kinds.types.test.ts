@@ -23,3 +23,6 @@ export const repeatBad: ValueOf<"repeat"> = "twice";
 export const direction: ValueOf<"direction"> = "reverse";
 // @ts-expect-error direction takes forward or reverse
 export const directionBad: ValueOf<"direction"> = "sideways";
+export const members: ValueOf<"members"> = ["media_player.den", "media_player.kitchen"];
+// @ts-expect-error members takes the whole list, never one id
+export const membersBad: ValueOf<"members"> = "media_player.den";
