@@ -266,6 +266,8 @@ interface ValueTypes {
   setpoint: number | { low: number; high: number };
   color: { h: number; s: number };
   arm: { mode: string; code?: string };
+  /** Entity ids: a grant has to cover each one, as it covers the command's targets. */
+  entities: readonly string[];
 }
 
 type ValueShape = keyof ValueTypes;
@@ -317,6 +319,7 @@ export const COMMANDS = Object.freeze({
     options: ["off", "all", "one"],
   },
   soundMode: { kinds: ["media_player"], value: "string", tolerance: 0 },
+  members: { kinds: ["media_player"], value: "entities", tolerance: 0 },
   setpoint: {
     kinds: ["climate", "water_heater", "humidifier"],
     value: "setpoint",
