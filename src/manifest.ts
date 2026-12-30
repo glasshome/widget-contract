@@ -31,6 +31,7 @@ export const WIDGET_FIELD_LIMITS = {
   extensionKeys: 16,
   extensionsBytes: 4_096,
   manifestBytes: 262_144,
+  releaseNotes: 4000,
 } as const;
 
 const jsonBytes = (value: unknown): number =>
@@ -266,6 +267,8 @@ export const PublishRequestSchema = z
     files: publishFiles,
     bump: z.enum(["patch", "minor", "major"]).optional(),
     version: widgetVersionSchema.optional(),
+    /** Plain text: every reader shows it as typed. */
+    releaseNotes: z.string().trim().min(1).max(WIDGET_FIELD_LIMITS.releaseNotes).optional(),
   })
   .superRefine((request, ctx) => {
     if ((request.bump === undefined) === (request.version === undefined)) {

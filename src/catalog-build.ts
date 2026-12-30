@@ -1,4 +1,5 @@
 import { compileMessage, parseCatalog } from "./i18n";
+import type { CatalogLimits } from "./internal/catalog-limits";
 import type { BundledCatalog, CompiledCatalog, MessagePart } from "./i18n-format";
 
 const ACCENTS: Readonly<Record<string, string>> = {
@@ -18,8 +19,12 @@ const ACCENTS: Readonly<Record<string, string>> = {
   N: "Ñ",
 };
 
-export function compileCatalogSource(text: string, origin: string): CompiledCatalog {
-  const parsed = parseCatalog(text);
+export function compileCatalogSource(
+  text: string,
+  origin: string,
+  limits?: CatalogLimits,
+): CompiledCatalog {
+  const parsed = parseCatalog(text, limits);
   if (!parsed.ok) {
     const error = parsed.error;
     const key = "key" in error ? `${error.key}: ` : "";

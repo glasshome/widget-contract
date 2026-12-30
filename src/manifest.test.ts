@@ -336,6 +336,37 @@ describe("publish request bump and files", () => {
   });
 });
 
+describe("publish request release notes", () => {
+  const notesOf = (releaseNotes?: unknown) => {
+    const parsed = PublishRequestSchema.safeParse({
+      action: "request",
+      scope: "glasshome",
+      name: "weather",
+      displayName: "Weather",
+      manifest: stock,
+      files: [{ path: "index.js", sha256: "a".repeat(64), bytes: 1000 }],
+      bump: "minor",
+      ...(releaseNotes === undefined ? {} : { releaseNotes }),
+    });
+    return parsed.success ? parsed.data.releaseNotes : "refused";
+  };
+
+  test("are optional, and trimmed at both ends with their own lines kept", () => {
+    expect(notesOf()).toBeUndefined();
+    expect(notesOf("  Rain shows by the hour.\n\nFaster start.\n")).toBe(
+      "Rain shows by the hour.\n\nFaster start.",
+    );
+  });
+
+  test("run from 1 to 4000 characters once trimmed", () => {
+    expect(notesOf("a".repeat(4000))).toHaveLength(4000);
+    expect(notesOf(` ${"a".repeat(4000)} `)).toHaveLength(4000);
+    for (const refused of ["a".repeat(4001), "", "  \n ", null, 3]) {
+      expect(notesOf(refused)).toBe("refused");
+    }
+  });
+});
+
 test("the scope pattern is the contract's one scope grammar", () => {
   expect(WIDGET_SCOPE_PATTERN.test("glasshome")).toBe(true);
   expect(WIDGET_SCOPE_PATTERN.test("-x")).toBe(false);
