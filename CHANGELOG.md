@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/glasshome/widget-contract/compare/v1.2.0...v1.3.0) (2026-12-30)
+
+
+### Features
+
+* **manifest:** a publish request may carry its release notes ([e6fb1d2](https://github.com/glasshome/widget-contract/commit/e6fb1d21db0020204d95253346d5349206d2206a))
+
 ## [1.2.0](https://github.com/glasshome/widget-contract/compare/v1.1.0...v1.2.0) (2026-12-25)
 
 
